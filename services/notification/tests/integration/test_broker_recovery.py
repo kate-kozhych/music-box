@@ -22,6 +22,11 @@ class ConsumerStub:
         self.state = state
 
 
+class BootstrapStub:
+    def __init__(self, state: str) -> None:
+        self.state = state
+
+
 async def test_consumer_retries_and_shuts_down_gracefully(
     db: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -51,6 +56,7 @@ async def test_readiness_reflects_the_consumer_state(
 ) -> None:
     application = create_app(settings.model_copy(update={"consumers_enabled": True}))
     application.state.database = db
+    application.state.bootstrap = BootstrapStub("ready")
 
     async with AsyncClient(
         transport=ASGITransport(app=application), base_url="http://notification"
@@ -66,6 +72,7 @@ async def test_readiness_reflects_the_consumer_state(
         assert response.json() == {
             "mongo": "ok",
             "redis": "ok",
+            "initialisation": "ready",
             "consumer": "running",
             "version": response.json()["version"],
         }
