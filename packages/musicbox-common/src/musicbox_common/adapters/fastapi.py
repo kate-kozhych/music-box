@@ -16,6 +16,7 @@ from musicbox_common.errors import (
     ErrorCode,
     FieldError,
     internal_error,
+    problem_schema,
     validation_failed,
 )
 from musicbox_common.logging import normalise_request_id, request_id_var, user_id_var
@@ -47,6 +48,12 @@ _STATUS_CODES = {
     422: ErrorCode.VALIDATION_ERROR,
     429: ErrorCode.RATE_LIMITED,
 }
+
+
+REQUIRED_PERMISSION = "x-required-permission"
+_PROBLEM_REF = "#/components/schemas/Problem"
+_PYDANTIC_COMPONENTS = ("HTTPValidationError", "ValidationError")
+_HTTP_METHODS = frozenset({"get", "put", "post", "delete", "patch", "head", "options"})
 
 
 class RequestContextMiddleware:
@@ -123,8 +130,66 @@ def validation_error_from_pydantic(errors: list[dict[str, Any]]) -> AppError:
     return validation_failed(field_errors, unknown=unknown)
 
 
+def _problem(description: str) -> dict[str, Any]:
+    return {
+        "description": description,
+        "content": {PROBLEM_CONTENT_TYPE: {"schema": {"$ref": _PROBLEM_REF}}},
+    }
+
+
+def _document_operation(operation: dict[str, Any]) -> None:
+    responses = operation.setdefault("responses", {})
+    permission = operation.get(REQUIRED_PERMISSION)
+    if permission:
+        operation["x-access"] = "admin"
+        note = f"Access: administrators holding the {permission} permission (Admin role)."
+        responses.setdefault(
+            "403", _problem(f"The caller does not hold the {permission} permission.")
+        )
+    elif operation.get("security"):
+        operation["x-access"] = "user"
+        note = "Access: signed-in users. A bearer token is required."
+    else:
+        operation["x-access"] = "public"
+        note = "Access: anyone. No bearer token is needed."
+    operation["description"] = "\n\n".join(p for p in (operation.get("description"), note) if p)
+    if operation.get("security"):
+        responses.setdefault("401", _problem("A valid bearer token is required."))
+    if any(p.get("in") == "path" for p in operation.get("parameters", [])):
+        responses.setdefault(
+            "404", _problem("The resource does not exist or is not visible to the caller.")
+        )
+    if "422" in responses:
+        responses["422"] = _problem("The request is invalid (validation_error or unknown_field).")
+    operation["responses"] = dict(sorted(responses.items()))
+
+
+def document_problems(schema: dict[str, Any]) -> dict[str, Any]:
+    for item in schema.get("paths", {}).values():
+        for method, operation in item.items():
+            if method in _HTTP_METHODS:
+                _document_operation(operation)
+    components = schema.setdefault("components", {}).setdefault("schemas", {})
+    for name in _PYDANTIC_COMPONENTS:
+        components.pop(name, None)
+    components["Problem"] = problem_schema()
+    return schema
+
+
+def _install_openapi(app: FastAPI) -> None:
+    generate = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            app.openapi_schema = document_problems(generate())
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
+
+
 def install(app: FastAPI) -> None:
     app.add_middleware(RequestContextMiddleware)
+    _install_openapi(app)
 
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:

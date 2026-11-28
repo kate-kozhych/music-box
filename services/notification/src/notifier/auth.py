@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from musicbox_common.auth import AsyncAuthStateReader, Principal, TokenVerifier
 from musicbox_common.errors import unauthorized
 from musicbox_common.logging import user_id_var
 
 BEARER = "bearer"
+
+bearer_scheme = HTTPBearer(auto_error=False, description="Access token from /auth/login")
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +30,9 @@ class Authenticator:
         return principal
 
 
-async def current_principal(request: Request) -> Principal:
+async def current_principal(
+    request: Request,
+    _: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> Principal:
     authenticator: Authenticator = request.app.state.authenticator
     return await authenticator.principal(request)

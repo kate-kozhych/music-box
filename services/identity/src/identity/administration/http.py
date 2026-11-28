@@ -12,6 +12,7 @@ from identity.administration.handlers import (
     unblock_user,
 )
 from identity.web import Container, require
+from musicbox_common.adapters.fastapi import REQUIRED_PERMISSION
 from musicbox_common.auth import Permission, Principal
 from musicbox_common.pagination import parse_limit
 
@@ -58,7 +59,12 @@ class BlockRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
-@router.get("", response_model=AdminUserPage, summary="List and filter accounts (US-039)")
+@router.get(
+    "",
+    response_model=AdminUserPage,
+    summary="List and filter accounts (US-039)",
+    openapi_extra={REQUIRED_PERMISSION: Permission.USERS_LIST.value},
+)
 async def list_users_endpoint(
     admin: CanListUsers,
     container: Container,
@@ -101,6 +107,7 @@ async def list_users_endpoint(
     "/moderation-log",
     response_model=ModerationLogPage,
     summary="User moderation log, newest first (DR-56)",
+    openapi_extra={REQUIRED_PERMISSION: Permission.USERS_MANAGE.value},
 )
 async def moderation_log_endpoint(
     admin: CanManageUsers,
@@ -123,6 +130,7 @@ async def moderation_log_endpoint(
     "/{user_id}/block",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Block an account; its tokens stop working immediately (US-039)",
+    openapi_extra={REQUIRED_PERMISSION: Permission.USERS_MANAGE.value},
 )
 async def block_endpoint(
     user_id: uuid.UUID, body: BlockRequest, admin: CanManageUsers, container: Container
@@ -133,7 +141,10 @@ async def block_endpoint(
 
 
 @router.post(
-    "/{user_id}/unblock", status_code=status.HTTP_204_NO_CONTENT, summary="Unblock an account"
+    "/{user_id}/unblock",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Unblock an account",
+    openapi_extra={REQUIRED_PERMISSION: Permission.USERS_MANAGE.value},
 )
 async def unblock_endpoint(
     user_id: uuid.UUID, admin: CanManageUsers, container: Container

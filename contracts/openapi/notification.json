@@ -48,19 +48,6 @@
         "title": "Actor",
         "type": "object"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "title": "HTTPValidationError",
-        "type": "object"
-      },
       "Notification": {
         "properties": {
           "actor": {
@@ -123,6 +110,91 @@
           "items"
         ],
         "title": "NotificationPage",
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "validation_error",
+              "unknown_field",
+              "invalid_credentials",
+              "account_blocked",
+              "token_invalid",
+              "token_expired",
+              "forbidden",
+              "not_found",
+              "method_not_allowed",
+              "username_taken",
+              "registration_conflict",
+              "review_exists",
+              "content_hidden",
+              "already_hidden",
+              "not_hidden",
+              "self_follow",
+              "last_admin",
+              "cannot_block_self",
+              "invalid_current_password",
+              "file_too_large",
+              "unsupported_media_type",
+              "unsupported_release_type",
+              "unknown_album",
+              "unknown_artist",
+              "catalog_unavailable",
+              "rate_limited",
+              "service_unavailable",
+              "internal_error"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
         "type": "object"
       },
       "Target": {
@@ -188,46 +260,13 @@
         ],
         "title": "UnreadCount",
         "type": "object"
-      },
-      "ValidationError": {
-        "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
-        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Access token from /auth/login",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -239,6 +278,7 @@
   "paths": {
     "/api/v1/notifications": {
       "get": {
+        "description": "Access: signed-in users. A bearer token is required.",
         "operationId": "list_notifications_api_v1_notifications_get",
         "parameters": [
           {
@@ -289,39 +329,73 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "401": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "A valid bearer token is required."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The request is invalid (validation_error or unknown_field)."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "List my notifications, newest first",
         "tags": [
           "notifications"
-        ]
+        ],
+        "x-access": "user"
       }
     },
     "/api/v1/notifications/read-all": {
       "post": {
+        "description": "Access: signed-in users. A bearer token is required.",
         "operationId": "mark_all_read_api_v1_notifications_read_all_post",
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A valid bearer token is required."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Mark every notification that exists now as read",
         "tags": [
           "notifications"
-        ]
+        ],
+        "x-access": "user"
       }
     },
     "/api/v1/notifications/unread-count": {
       "get": {
+        "description": "Access: signed-in users. A bearer token is required.",
         "operationId": "unread_count_api_v1_notifications_unread_count_get",
         "responses": {
           "200": {
@@ -333,16 +407,33 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A valid bearer token is required."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "How many of my notifications are unread",
         "tags": [
           "notifications"
-        ]
+        ],
+        "x-access": "user"
       }
     },
     "/api/v1/notifications/{notification_id}/read": {
       "post": {
+        "description": "Access: signed-in users. A bearer token is required.",
         "operationId": "mark_read_api_v1_notifications__notification_id__read_post",
         "parameters": [
           {
@@ -359,21 +450,47 @@
           "204": {
             "description": "Successful Response"
           },
-          "422": {
+          "401": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "A valid bearer token is required."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The resource does not exist or is not visible to the caller."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The request is invalid (validation_error or unknown_field)."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Mark one of my notifications as read",
         "tags": [
           "notifications"
-        ]
+        ],
+        "x-access": "user"
       }
     }
   }

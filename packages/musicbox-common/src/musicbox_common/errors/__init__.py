@@ -112,6 +112,34 @@ class AppError(Exception):
         return body
 
 
+def problem_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "required": ["type", "title", "status", "code"],
+        "properties": {
+            "type": {"type": "string", "format": "uri"},
+            "title": {"type": "string"},
+            "status": {"type": "integer"},
+            "code": {"type": "string", "enum": [code.value for code in ErrorCode]},
+            "detail": {"type": "string"},
+            "instance": {"type": "string"},
+            "request_id": {"type": "string"},
+            "errors": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["field", "code", "message"],
+                    "properties": {
+                        "field": {"type": "string"},
+                        "code": {"type": "string"},
+                        "message": {"type": "string"},
+                    },
+                },
+            },
+        },
+    }
+
+
 def validation_failed(errors: list[FieldError], *, unknown: bool = False) -> AppError:
     code = ErrorCode.UNKNOWN_FIELD if unknown else ErrorCode.VALIDATION_ERROR
     return AppError(422, code, "One or more fields are invalid.", errors)
@@ -177,6 +205,7 @@ __all__ = [
     "forbidden",
     "internal_error",
     "not_found",
+    "problem_schema",
     "rate_limited",
     "unauthorized",
     "unsupported_media_type",
