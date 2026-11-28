@@ -11,6 +11,7 @@ from musicbox_common.pagination import parse_limit
 from musicbox_core.apps.feed import selectors
 from musicbox_core.apps.feed.api.serializers import FeedPageSerializer
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
+from musicbox_core.apps.platform.schema import Access, access
 
 PAGE_PARAMETERS = [
     OpenApiParameter("limit", OpenApiTypes.INT, description="1-50, default 20"),
@@ -19,6 +20,7 @@ PAGE_PARAMETERS = [
 
 
 class HomeFeedView(APIView):
+    @access(Access.USER)
     @extend_schema(
         parameters=PAGE_PARAMETERS,
         responses=FeedPageSerializer,
@@ -37,6 +39,7 @@ class HomeFeedView(APIView):
 
 
 class ExploreFeedView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=[
             *PAGE_PARAMETERS,

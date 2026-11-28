@@ -16,10 +16,12 @@ from musicbox_core.apps.diary.api.serializers import (
     DiaryPageSerializer,
 )
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.users.selectors import visible_profile
 
 
 class DiaryEntriesView(APIView):
+    @access(Access.USER)
     @extend_schema(
         request=DiaryCreateSerializer,
         responses={201: DiaryEntrySerializer},
@@ -39,6 +41,7 @@ class DiaryEntriesView(APIView):
 
 
 class DiaryEntryView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         responses=DiaryEntrySerializer,
         operation_id="diary_entries_retrieve",
@@ -50,6 +53,7 @@ class DiaryEntryView(APIView):
         entry = selectors.get_entry(entry_id, viewer)
         return Response(DiaryEntrySerializer(selectors.entry_payload(entry, viewer)).data)
 
+    @access(Access.OWNER, {409: "content_hidden: hidden content cannot be edited."})
     @extend_schema(
         request=DiaryEditSerializer,
         responses=DiaryEntrySerializer,
@@ -64,6 +68,7 @@ class DiaryEntryView(APIView):
         entry = services.edit_entry(principal, entry_id, body.validated_data)
         return Response(DiaryEntrySerializer(selectors.entry_payload(entry, principal)).data)
 
+    @access(Access.OWNER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -77,6 +82,7 @@ class DiaryEntryView(APIView):
 
 
 class UserDiaryView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=[
             OpenApiParameter("limit", OpenApiTypes.INT, description="1-50, default 30"),

@@ -6,11 +6,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from musicbox_core.apps.platform.authentication import principal_of
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.profiles.api.serializers import PublicProfileSerializer
 from musicbox_core.apps.profiles.selectors import public_profile
 
 
 class PublicProfileView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         responses=PublicProfileSerializer,
         summary="Public profile (guest-readable; blocked users are 404 except for Admins)",

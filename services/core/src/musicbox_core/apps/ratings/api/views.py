@@ -11,6 +11,7 @@ from musicbox_common.pagination import parse_limit
 from musicbox_core.apps.catalog.selectors import album_summary, rating_stats_payload
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
 from musicbox_core.apps.platform.permissions import IsAuthenticatedPrincipal
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.ratings import selectors, services
 from musicbox_core.apps.ratings.api.serializers import (
     RatingInputSerializer,
@@ -24,6 +25,7 @@ from musicbox_core.apps.users.selectors import visible_profile
 class AlbumRatingView(APIView):
     permission_classes = [IsAuthenticatedPrincipal]  # noqa: RUF012  # DRF view config
 
+    @access(Access.USER)
     @extend_schema(
         request=RatingInputSerializer,
         responses=RatingResultSerializer,
@@ -39,6 +41,7 @@ class AlbumRatingView(APIView):
         payload = {"value": to_wire(value), "album_stats": rating_stats_payload(stats)}
         return Response(RatingResultSerializer(payload).data)
 
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -51,6 +54,7 @@ class AlbumRatingView(APIView):
 
 
 class UserRatingsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=[
             OpenApiParameter("limit", OpenApiTypes.INT, description="1-50, default 20"),

@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from musicbox_common.pagination import parse_limit
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.posts import selectors, services
 from musicbox_core.apps.posts.api.serializers import (
     PostCreateSerializer,
@@ -20,6 +21,7 @@ from musicbox_core.apps.users.selectors import visible_profile
 
 
 class PostsView(APIView):
+    @access(Access.USER)
     @extend_schema(
         request=PostCreateSerializer,
         responses={201: PostSerializer},
@@ -41,6 +43,7 @@ class PostsView(APIView):
 
 
 class PostView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         responses=PostSerializer,
         operation_id="posts_retrieve",
@@ -52,6 +55,7 @@ class PostView(APIView):
         post = selectors.get_post(post_id, viewer)
         return Response(PostSerializer(selectors.post_payload(post, viewer)).data)
 
+    @access(Access.OWNER, {409: "content_hidden: hidden content cannot be edited."})
     @extend_schema(
         request=PostEditSerializer,
         responses=PostSerializer,
@@ -66,6 +70,7 @@ class PostView(APIView):
         post = services.edit_post(principal, post_id, body.validated_data)
         return Response(PostSerializer(selectors.post_payload(post, principal)).data)
 
+    @access(Access.OWNER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -79,6 +84,7 @@ class PostView(APIView):
 
 
 class UserPostsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=[
             OpenApiParameter("limit", OpenApiTypes.INT, description="1-50, default 20"),

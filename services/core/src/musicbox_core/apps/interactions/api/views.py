@@ -16,6 +16,7 @@ from musicbox_core.apps.interactions.api.serializers import (
 )
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
 from musicbox_core.apps.platform.content import ContentType
+from musicbox_core.apps.platform.schema import Access, access
 
 PAGE_PARAMS = [
     OpenApiParameter("limit", OpenApiTypes.INT, description="1-50, default 20"),
@@ -63,6 +64,7 @@ def _unlike(request: Request, target_type: ContentType, target_id: str) -> Respo
 
 
 class PostCommentsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=PAGE_PARAMS,
         responses=CommentPageSerializer,
@@ -73,6 +75,7 @@ class PostCommentsView(APIView):
     def get(self, request: Request, target_id: str) -> Response:
         return _list(request, ContentType.POST, target_id)
 
+    @access(Access.USER)
     @extend_schema(
         request=CommentInputSerializer,
         responses={201: CommentSerializer},
@@ -85,6 +88,7 @@ class PostCommentsView(APIView):
 
 
 class ReviewCommentsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=PAGE_PARAMS,
         responses=CommentPageSerializer,
@@ -95,6 +99,7 @@ class ReviewCommentsView(APIView):
     def get(self, request: Request, target_id: str) -> Response:
         return _list(request, ContentType.REVIEW, target_id)
 
+    @access(Access.USER)
     @extend_schema(
         request=CommentInputSerializer,
         responses={201: CommentSerializer},
@@ -107,6 +112,7 @@ class ReviewCommentsView(APIView):
 
 
 class CommentView(APIView):
+    @access(Access.OWNER, {409: "content_hidden: hidden content cannot be edited."})
     @extend_schema(
         request=CommentInputSerializer,
         responses=CommentSerializer,
@@ -121,6 +127,7 @@ class CommentView(APIView):
         comment = services.edit_comment(principal, comment_id, body.validated_data["body"])
         return Response(CommentSerializer(selectors.comment_payload(comment, principal)).data)
 
+    @access(Access.OWNER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -134,6 +141,7 @@ class CommentView(APIView):
 
 
 class PostLikeView(APIView):
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -144,6 +152,7 @@ class PostLikeView(APIView):
     def put(self, request: Request, target_id: str) -> Response:
         return _like(request, ContentType.POST, target_id)
 
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -156,6 +165,7 @@ class PostLikeView(APIView):
 
 
 class ReviewLikeView(APIView):
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -166,6 +176,7 @@ class ReviewLikeView(APIView):
     def put(self, request: Request, target_id: str) -> Response:
         return _like(request, ContentType.REVIEW, target_id)
 
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -178,6 +189,7 @@ class ReviewLikeView(APIView):
 
 
 class CommentLikeView(APIView):
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -188,6 +200,7 @@ class CommentLikeView(APIView):
     def put(self, request: Request, target_id: str) -> Response:
         return _like(request, ContentType.COMMENT, target_id)
 
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},

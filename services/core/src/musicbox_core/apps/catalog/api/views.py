@@ -41,9 +41,11 @@ from musicbox_core.apps.catalog.ports import (
 )
 from musicbox_core.apps.catalog.provider import get_provider, is_live
 from musicbox_core.apps.platform.authentication import principal_of
+from musicbox_core.apps.platform.schema import Access, access
 
 
 class AlbumSearchView(APIView):
+    @access(Access.PUBLIC)
     @extend_schema(
         parameters=[
             OpenApiParameter("q", OpenApiTypes.STR, required=True, description="2-100 characters"),
@@ -85,6 +87,7 @@ class AlbumSearchView(APIView):
 
 
 class DiscoverAlbumsView(APIView):
+    @access(Access.PUBLIC)
     @extend_schema(
         parameters=[
             OpenApiParameter("sort", OpenApiTypes.STR, enum=list(discovery.SORTS)),
@@ -113,6 +116,7 @@ class DiscoverAlbumsView(APIView):
 
 
 class AlbumDetailView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         responses=AlbumDetailSerializer,
         operation_id="albums_retrieve",
@@ -132,6 +136,13 @@ class AlbumDetailView(APIView):
 
 
 class AlbumByMbidView(APIView):
+    @access(
+        Access.OPTIONAL,
+        {
+            422: "Invalid MBID or unsupported_release_type.",
+            503: "catalog_unavailable; retry after the Retry-After delay.",
+        },
+    )
     @extend_schema(
         responses=AlbumDetailSerializer,
         operation_id="albums_retrieve_by_mbid",
