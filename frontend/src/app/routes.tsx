@@ -4,9 +4,10 @@ import { AppLayout } from "@/app/layout/AppLayout";
 import { MyDiaryRedirect } from "@/app/pages/MyDiaryRedirect";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { PendingPage } from "@/app/pages/PendingPage";
-import { ProfilePendingPage } from "@/app/pages/ProfilePendingPage";
+import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
+import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     hydrateFallbackElement: <LoadingState label="Opening musicbox" />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DiscoverPage /> },
       {
@@ -33,8 +35,8 @@ export const routes: RouteObject[] = [
         element: pending("Review", "A review with its likes and comments."),
       },
       { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
-      { path: "u/:username", element: <ProfilePendingPage /> },
-      { path: "u/:username/:tab", element: <ProfilePendingPage /> },
+      { path: "u/:username", element: <ProfilePage /> },
+      { path: "u/:username/:tab", element: <ProfilePage /> },
       {
         element: <GuestOnly />,
         children: [

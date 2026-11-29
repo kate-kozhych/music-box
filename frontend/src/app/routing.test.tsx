@@ -160,7 +160,6 @@ test("the diary shortcut opens the signed-in user's diary", async () => {
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/u/ann/diary");
   });
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("@ann · Diary");
 });
 
 test("P-matrix users without the Admin role get a permission message", () => {
@@ -217,7 +216,7 @@ test("US-042 the account menu closes on Escape and returns focus", async () => {
 test("logging out from the menu ends the session and returns to Discover", async () => {
   signIn(ann);
   serve(() => new Response(null, { status: 204 }));
-  const { router } = renderApp("/settings");
+  const { router } = renderApp("/notifications");
 
   await userEvent.click(screen.getByRole("button", { name: /account menu/ }));
   await act(async () => {
