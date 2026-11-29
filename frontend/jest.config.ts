@@ -5,7 +5,7 @@ import type { Config } from "jest";
 const swcOptions = { jsc: { transform: { react: { runtime: "automatic" } } } };
 
 const config: Config = {
-  testEnvironment: "jsdom",
+  testEnvironment: "<rootDir>/jest-environment.cjs",
   roots: ["<rootDir>/src"],
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"],
   transform: {
@@ -20,7 +20,9 @@ const config: Config = {
     "!src/**/*.stories.tsx",
     "!src/api/generated/**",
     "!src/main.tsx",
+    "!src/test/**",
   ],
+  coverageThreshold: { global: { lines: 60, statements: 60 } },
 };
 
 export default config;

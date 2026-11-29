@@ -1,0 +1,85 @@
+import type { RouteObject } from "react-router";
+
+import { AppLayout } from "@/app/layout/AppLayout";
+import { MyDiaryRedirect } from "@/app/pages/MyDiaryRedirect";
+import { NotFoundPage } from "@/app/pages/NotFoundPage";
+import { PendingPage } from "@/app/pages/PendingPage";
+import { ProfilePendingPage } from "@/app/pages/ProfilePendingPage";
+import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
+import { DiscoverPage } from "@/features/catalog/DiscoverPage";
+import { LoadingState } from "@/shared/ui/States";
+
+function pending(title: string, description: string) {
+  return <PendingPage title={title} description={description} />;
+}
+
+export const routes: RouteObject[] = [
+  {
+    element: <AppLayout />,
+    hydrateFallbackElement: <LoadingState label="Opening musicbox" />,
+    children: [
+      { index: true, element: <DiscoverPage /> },
+      {
+        path: "explore",
+        element: pending("Explore", "Recent public reviews and posts from everyone."),
+      },
+      {
+        path: "search",
+        element: pending("Search", "Search the album catalog by title or artist."),
+      },
+      { path: "albums/:albumId", element: pending("Album", "Album details, ratings and reviews.") },
+      {
+        path: "reviews/:reviewId",
+        element: pending("Review", "A review with its likes and comments."),
+      },
+      { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
+      { path: "u/:username", element: <ProfilePendingPage /> },
+      { path: "u/:username/:tab", element: <ProfilePendingPage /> },
+      {
+        element: <GuestOnly />,
+        children: [
+          {
+            path: "login",
+            lazy: () =>
+              import("@/features/auth/LoginPage").then((module) => ({
+                Component: module.LoginPage,
+              })),
+          },
+          {
+            path: "register",
+            lazy: () =>
+              import("@/features/auth/RegisterPage").then((module) => ({
+                Component: module.RegisterPage,
+              })),
+          },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: "feed", element: pending("Home feed", "Activity from people you follow.") },
+          { path: "diary", element: <MyDiaryRedirect /> },
+          {
+            path: "notifications",
+            element: pending("Notifications", "Follows, likes and comments on your content."),
+          },
+          {
+            path: "settings",
+            element: pending("Settings", "Profile, avatar, password and account."),
+          },
+          {
+            path: "admin",
+            element: <RequireAdmin />,
+            children: [
+              {
+                index: true,
+                element: pending("Admin moderation", "Hide or restore content and block accounts."),
+              },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+];
