@@ -21,3 +21,7 @@ const MBID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export function isMbid(value: string): boolean {
   return MBID_PATTERN.test(value);
 }
+
+export function albumArgs(albumId: string): { albumId: string } {
+  return { albumId: encodeURIComponent(albumId) };
+}

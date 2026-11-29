@@ -321,8 +321,8 @@ test("US-017 guests see the album with its stated date precision, histogram and 
     "href",
     "/login?next=%2Falbums%2Falbum-1",
   );
-  expect(within(activity).getByText(/arrive in the next release/)).toBeInTheDocument();
-  expect(within(activity).queryByRole("button")).toBeNull();
+  expect(within(activity).getByText(/to rate, review and log this album/)).toBeInTheDocument();
+  expect(within(activity).queryByRole("radio")).toBeNull();
 });
 
 test("US-017 AC2 an unrated album says so", async () => {
@@ -350,7 +350,9 @@ test("US-017 AC3 signed-in viewers see their own data, which never outlives thei
   renderApp("/albums/album-1");
 
   const activity = await screen.findByRole("region", { name: "Your activity" });
-  expect(await within(activity).findByText("4.5 ★")).toBeInTheDocument();
+  expect(
+    await within(activity).findByRole("group", { name: "Your rating: 4.5 out of 5" }),
+  ).toBeInTheDocument();
   expect(within(activity).getByText("2 times")).toBeInTheDocument();
   expect(within(activity).getByRole("link", { name: "Open your review" })).toHaveAttribute(
     "href",
@@ -366,7 +368,7 @@ test("US-017 AC3 signed-in viewers see their own data, which never outlives thei
       name: "Log in",
     }),
   ).toBeInTheDocument();
-  expect(screen.queryByText("4.5 ★")).toBeNull();
+  expect(screen.queryByRole("group", { name: /Your rating/ })).toBeNull();
   expect(callsTo("/api/v1/albums/album-1").at(-1)?.authorization).toBeNull();
 });
 

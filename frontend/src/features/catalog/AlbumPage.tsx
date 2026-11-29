@@ -22,6 +22,7 @@ import {
 import styles from "./album.module.css";
 import { CatalogAttribution } from "./CatalogAttribution";
 import { RatingHistogram } from "./RatingHistogram";
+import { AlbumRatingControl } from "@/features/ratings/AlbumRatingControl";
 
 const countFormat = new Intl.NumberFormat();
 
@@ -100,40 +101,41 @@ function YourActivity({ album }: { album: AlbumDetail }) {
       </h2>
       {user === null ? (
         <p className={styles.muted}>
-          <Link to={loginPath(location)}>Log in</Link> to see your rating, review and diary entries
-          for this album.
+          <Link to={loginPath(location)}>Log in</Link> to rate, review and log this album.
         </p>
       ) : (
-        <dl className={styles.activity}>
-          <div>
-            <dt>Your rating</dt>
-            <dd>{album.viewer.rating === null ? "Not rated" : formatStars(album.viewer.rating)}</dd>
-          </div>
-          <div>
-            <dt>Your review</dt>
-            <dd>
-              {album.viewer.review_id === null ? (
-                "Not reviewed"
-              ) : (
-                <Link to={`/reviews/${encodeURIComponent(album.viewer.review_id)}`}>
-                  Open your review
-                </Link>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Logged</dt>
-            <dd>
-              {album.viewer.diary_count === 0
-                ? "Not in your diary"
-                : `${album.viewer.diary_count} ${album.viewer.diary_count === 1 ? "time" : "times"}`}
-            </dd>
-          </div>
-        </dl>
+        <>
+          <AlbumRatingControl
+            key={user.id}
+            albumId={album.id}
+            albumTitle={album.title}
+            serverValue={album.viewer.rating}
+          />
+          <dl className={styles.activity}>
+            <div>
+              <dt>Your review</dt>
+              <dd>
+                {album.viewer.review_id === null ? (
+                  "Not reviewed"
+                ) : (
+                  <Link to={`/reviews/${encodeURIComponent(album.viewer.review_id)}`}>
+                    Open your review
+                  </Link>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Logged</dt>
+              <dd>
+                {album.viewer.diary_count === 0
+                  ? "Not in your diary"
+                  : `${album.viewer.diary_count} ${album.viewer.diary_count === 1 ? "time" : "times"}`}
+              </dd>
+            </div>
+          </dl>
+          <p className={styles.future}>Writing reviews and logging listens arrive next.</p>
+        </>
       )}
-      <p className={styles.future}>
-        Rating, writing reviews and logging listens arrive in the next release.
-      </p>
     </section>
   );
 }
