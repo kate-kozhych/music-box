@@ -42,7 +42,7 @@ export function CoverArt({ mbid, title, artistCredit, coverUrl, size }: CoverArt
 
   return (
     <div
-      className={`${styles.sleeve} ${styles[`variant${sleeveVariant(mbid)}`]}`}
+      className={`${styles.sleeve} ${styles[`variant${sleeveVariant(mbid)}`] ?? ""}`}
       style={sleeve}
       role="img"
       aria-label={alt}

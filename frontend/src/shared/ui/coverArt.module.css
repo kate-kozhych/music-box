@@ -17,7 +17,7 @@
   --sleeve-hue: 30;
   --sleeve-base: hsl(var(--sleeve-hue) 32% 16%);
   --sleeve-tint: hsl(var(--sleeve-hue) 48% 30%);
-  --label-colour: hsl(var(--sleeve-hue) 62% 62%);
+  --label-colour: hsl(var(--sleeve-hue) 62% 70%);
 
   position: relative;
   overflow: hidden;

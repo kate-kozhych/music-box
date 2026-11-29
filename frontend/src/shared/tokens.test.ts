@@ -48,3 +48,34 @@ test.each(SURFACES)("NFR-055 focus and field borders reach 3:1 on %s", (surface)
 test("the light paper theme is not shipped", () => {
   expect(css).not.toMatch(/data-theme="light"/);
 });
+
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const k = (n: number) => (n + hue / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) =>
+    Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return `#${[0, 8, 4].map((n) => channel(n).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function ratio(foreground: string, background: string): number {
+  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+test("NFR-055 sleeve label initials stay readable for every generated hue", () => {
+  const sleeveCss = readFileSync(join(__dirname, "ui/coverArt.module.css"), "utf8");
+  const match = /--label-colour: hsl\(var\(--sleeve-hue\) (\d+)% (\d+)%\)/.exec(sleeveCss);
+  const ink = /\.label \{[^}]*\n {2}color: (#[0-9a-f]{6})/i.exec(sleeveCss)?.[1];
+  expect(match).not.toBeNull();
+  expect(ink).toBeDefined();
+  const [, saturation = "0", lightness = "0"] = match ?? [];
+  const worst = Math.min(
+    ...Array.from({ length: 360 }, (_, hue) =>
+      ratio(ink ?? "#ffffff", hslToHex(hue, Number(saturation), Number(lightness))),
+    ),
+  );
+
+  expect(worst).toBeGreaterThanOrEqual(4.5);
+});
