@@ -1,4 +1,5 @@
 import { useDiscoverAlbumsListQuery } from "@/api/generated/coreApi";
+import type { DiscoverAlbumPage } from "@/api/generated/coreApi";
 import { useAppSelector } from "@/app/store";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { AlbumCard, AlbumGrid } from "@/shared/ui/AlbumCard";
@@ -48,11 +49,40 @@ function Hero() {
   );
 }
 
-function PopularAlbums() {
-  const { data, error, isLoading, isFetching, refetch } = useDiscoverAlbumsListQuery({
-    sort: "popular",
-    size: PAGE_SIZE,
-  });
+type DiscoverQuery = ReturnType<typeof useDiscoverAlbumsListQuery>;
+
+function hasCommunityRatings(data: DiscoverAlbumPage | undefined): boolean {
+  return data?.items.some((album) => album.rating_count > 0) ?? false;
+}
+
+function SectionHeading({ data }: { data: DiscoverAlbumPage | undefined }) {
+  const ranked = hasCommunityRatings(data);
+  if (data === undefined) {
+    return (
+      <div className={styles.sectionHeader}>
+        <h2 id="popular-title" className={styles.sectionTitle}>
+          Albums
+        </h2>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.sectionHeader}>
+      <h2 id="popular-title" className={styles.sectionTitle}>
+        {ranked ? "Popular on musicbox" : "From the catalog"}
+      </h2>
+      <p className={styles.sectionHint}>
+        {ranked
+          ? "Ranked by how many listeners rated them."
+          : "Nobody has rated these albums yet. Rate one to start the rankings."}
+      </p>
+    </div>
+  );
+}
+
+function PopularAlbums({ query }: { query: DiscoverQuery }) {
+  const { error, isLoading, isFetching, refetch } = query;
+  const data: DiscoverAlbumPage | undefined = query.data;
 
   if (isLoading) {
     return <SkeletonGrid items={12} label="Loading albums…" />;
@@ -77,7 +107,7 @@ function PopularAlbums() {
   }
   return (
     <div aria-busy={isFetching}>
-      <AlbumGrid label="Popular albums">
+      <AlbumGrid label={hasCommunityRatings(data) ? "Popular albums" : "Catalog albums"}>
         {data.items.map((album) => (
           <li key={album.id}>
             <AlbumCard album={album} />
@@ -90,17 +120,13 @@ function PopularAlbums() {
 
 export function DiscoverPage() {
   useDocumentTitle("Discover");
+  const query = useDiscoverAlbumsListQuery({ sort: "popular", size: PAGE_SIZE });
   return (
     <>
       <Hero />
       <section className={styles.section} aria-labelledby="popular-title">
-        <div className={styles.sectionHeader}>
-          <h2 id="popular-title" className={styles.sectionTitle}>
-            Popular on musicbox
-          </h2>
-          <p className={styles.sectionHint}>Ranked by how many listeners rated them.</p>
-        </div>
-        <PopularAlbums />
+        <SectionHeading data={query.data} />
+        <PopularAlbums query={query} />
       </section>
     </>
   );

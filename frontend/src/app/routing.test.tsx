@@ -43,6 +43,21 @@ test("US-041 guests browse Discover with live albums and offline sleeves", async
   expect(screen.queryByRole("link", { name: "Feed" })).toBeNull();
 });
 
+test("an unrated catalog is not presented as community popularity", async () => {
+  serve(() => json(200, { ...discover, items: [{ ...album, average: null, rating_count: 0 }] }));
+  renderApp("/");
+
+  expect(await screen.findByText("No ratings yet")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "From the catalog" })).toBeInTheDocument();
+  expect(screen.queryByText(/Popular on musicbox/)).toBeNull();
+});
+
+test("rated albums are presented as popular", async () => {
+  renderApp("/");
+
+  expect(await screen.findByRole("heading", { name: "Popular on musicbox" })).toBeInTheDocument();
+});
+
 test("US-043 a failed list offers a retry", async () => {
   serve(() => json(503, { code: "service_unavailable", status: 503 }));
   renderApp("/");
