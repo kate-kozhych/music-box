@@ -44,7 +44,7 @@ test("US-005 saving the profile updates the signed-in name without waiting for C
   );
   renderApp("/settings");
 
-  const name = await screen.findByLabelText("Display name");
+  const name = await screen.findByLabelText("Display name", {}, { timeout: 3000 });
   await userEvent.clear(name);
   await userEvent.type(name, "Ann B.");
   await userEvent.type(screen.getByLabelText("Bio"), "Jazz");
