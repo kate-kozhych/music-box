@@ -6,7 +6,10 @@ import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { PendingPage } from "@/app/pages/PendingPage";
 import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
+import { AlbumPage } from "@/features/catalog/AlbumPage";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
+import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
+import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { LoadingState } from "@/shared/ui/States";
 
@@ -25,11 +28,13 @@ export const routes: RouteObject[] = [
         path: "explore",
         element: pending("Explore", "Recent public reviews and posts from everyone."),
       },
+      { path: "search", element: <SearchPage /> },
+      { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
+      { path: "albums/:albumId", element: <AlbumPage /> },
       {
-        path: "search",
-        element: pending("Search", "Search the album catalog by title or artist."),
+        path: "albums/:albumId/reviews",
+        element: pending("All reviews", "Every review of this album, newest or most liked first."),
       },
-      { path: "albums/:albumId", element: pending("Album", "Album details, ratings and reviews.") },
       {
         path: "reviews/:reviewId",
         element: pending("Review", "A review with its likes and comments."),
