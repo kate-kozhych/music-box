@@ -54,7 +54,7 @@
   border-radius: 50%;
   background: radial-gradient(circle, #0b0b0d 0 6%, var(--label-colour) 7%);
   color: #16120a;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   font-size: max(0.5rem, 9cqi);
   letter-spacing: 0.02em;
   line-height: 1;
