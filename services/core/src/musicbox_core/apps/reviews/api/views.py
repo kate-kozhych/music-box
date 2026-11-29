@@ -11,6 +11,7 @@ from musicbox_common.auth import Principal
 from musicbox_common.pagination import parse_limit
 from musicbox_core.apps.catalog.selectors import get_album
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.reviews import selectors, services
 from musicbox_core.apps.reviews.api.serializers import (
     ReviewCreateSerializer,
@@ -35,6 +36,7 @@ def _page_response(page: selectors.ReviewPage, viewer: Principal | None) -> Resp
 
 
 class AlbumReviewsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=[
             *PAGE_PARAMS,
@@ -56,6 +58,7 @@ class AlbumReviewsView(APIView):
         )
         return _page_response(page, viewer)
 
+    @access(Access.USER, {409: "review_exists: the caller already reviewed this album."})
     @extend_schema(
         request=ReviewCreateSerializer,
         responses={201: ReviewSerializer},
@@ -75,6 +78,7 @@ class AlbumReviewsView(APIView):
 
 
 class ReviewView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         responses=ReviewSerializer,
         operation_id="reviews_retrieve",
@@ -86,6 +90,7 @@ class ReviewView(APIView):
         review = selectors.get_review(review_id, viewer)
         return Response(ReviewSerializer(selectors.review_payload(review, viewer)).data)
 
+    @access(Access.OWNER, {409: "content_hidden: hidden content cannot be edited."})
     @extend_schema(
         request=ReviewEditSerializer,
         responses=ReviewSerializer,
@@ -100,6 +105,7 @@ class ReviewView(APIView):
         review = services.edit_review(principal, review_id, body.validated_data["body"])
         return Response(ReviewSerializer(selectors.review_payload(review, principal)).data)
 
+    @access(Access.OWNER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -113,6 +119,7 @@ class ReviewView(APIView):
 
 
 class UserReviewsView(APIView):
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=PAGE_PARAMS,
         responses=ReviewPageSerializer,

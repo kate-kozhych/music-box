@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "musicbox_core.apps.posts",
     "musicbox_core.apps.social",
     "musicbox_core.apps.interactions",
+    "musicbox_core.apps.feed",
     "musicbox_core.apps.moderation",
     "musicbox_core.apps.profiles",
 ]
@@ -85,7 +86,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "EXCEPTION_HANDLER": "musicbox_common.adapters.django.problem_exception_handler",
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_SCHEMA_CLASS": "musicbox_core.apps.platform.schema.MusicboxAutoSchema",
     "UNAUTHENTICATED_USER": None,
 }
 
@@ -97,6 +98,8 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+ERASURE_SWEEP_SECONDS = 15.0
 
 CELERY_BROKER_URL = ENV.celery_broker_url
 CELERY_TASK_DEFAULT_QUEUE = "core"
@@ -110,7 +113,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "platform.publish_outbox",
         "schedule": ENV.outbox_sweep_seconds,
         "options": {"expires": ENV.outbox_sweep_seconds},
-    }
+    },
+    "sweep-erasures": {
+        "task": "users.sweep_erasures",
+        "schedule": ERASURE_SWEEP_SECONDS,
+        "options": {"expires": ERASURE_SWEEP_SECONDS},
+    },
 }
 
 MUSICBOX_JWKS_URL = ENV.jwks_url

@@ -8,11 +8,16 @@ from pymongo.asynchronous.database import AsyncDatabase
 NOTIFICATIONS = "notifications"
 USER_SNAPSHOTS = "user_snapshots"
 PROCESSED_EVENTS = "processed_events"
+CONTENT_STATES = "content_states"
 
 Database = AsyncDatabase[dict[str, Any]]
 
 
 async def ensure_indexes(db: Database, *, processed_event_ttl_days: int = 30) -> None:
+    await db[CONTENT_STATES].update_many(
+        {"state": "deleted", "settled_at": {"$ne": None}},
+        {"$set": {"settled_at": None}},
+    )
     notifications = db[NOTIFICATIONS]
     await notifications.create_index([("dedupe_key", ASCENDING)], name="dedupe_key_uk", unique=True)
     await notifications.create_index(
@@ -27,10 +32,16 @@ async def ensure_indexes(db: Database, *, processed_event_ttl_days: int = 30) ->
     await notifications.create_index(
         [("target.type", ASCENDING), ("target.id", ASCENDING)], name="target_idx"
     )
+    await notifications.create_index([("refs", ASCENDING)], name="refs_idx")
     await notifications.create_index([("actor_id", ASCENDING)], name="actor_idx")
 
     await db[PROCESSED_EVENTS].create_index(
         [("processed_at", ASCENDING)],
         name="processed_at_ttl",
+        expireAfterSeconds=processed_event_ttl_days * 24 * 3600,
+    )
+    await db[CONTENT_STATES].create_index(
+        [("settled_at", ASCENDING)],
+        name="settled_at_ttl",
         expireAfterSeconds=processed_event_ttl_days * 24 * 3600,
     )

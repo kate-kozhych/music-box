@@ -1,9 +1,33 @@
-// Placeholder shell. Router, store, providers and layout are built in B-32.
+import { useEffect, useMemo } from "react";
+import { Provider } from "react-redux";
+import { RouterProvider, createBrowserRouter } from "react-router";
+import type { RouteObject } from "react-router";
+
+import { routes } from "@/app/routes";
+import { store, useAppSelector } from "@/app/store";
+import { followOtherTabs, initialiseSession } from "@/features/auth/session";
+import { LoadingState } from "@/shared/ui/States";
+
+import "@/shared/tokens.css";
+
+function SessionGate({ routes: appRoutes }: { routes: RouteObject[] }) {
+  const status = useAppSelector((state) => state.auth.status);
+  const router = useMemo(() => createBrowserRouter(appRoutes), [appRoutes]);
+  if (status === "initialising") {
+    return <LoadingState label="Opening musicbox" />;
+  }
+  return <RouterProvider router={router} />;
+}
+
 export function App() {
+  useEffect(() => {
+    void initialiseSession(store.dispatch);
+    return followOtherTabs(store.dispatch, store.getState);
+  }, []);
+
   return (
-    <main>
-      <h1>Musicbox</h1>
-      <p>Frontend skeleton (B-01).</p>
-    </main>
+    <Provider store={store}>
+      <SessionGate routes={routes} />
+    </Provider>
   );
 }

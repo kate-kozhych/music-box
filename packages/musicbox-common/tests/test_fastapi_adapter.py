@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 import pytest
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 from musicbox_common.adapters.fastapi import (
+    REQUIRED_PERMISSION,
     install,
     validation_error_from_pydantic,
 )
@@ -229,3 +231,64 @@ def test_a_nested_field_keeps_its_path_and_an_empty_path_is_called_body() -> Non
     )
 
     assert [e.field for e in error.errors] == ["profile.name", "body"]
+
+
+_bearer = HTTPBearer(auto_error=False)
+Token = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+
+
+def _documented_app() -> FastAPI:
+    app = FastAPI()
+    install(app)
+
+    @app.post("/public")
+    async def public(body: Body) -> None:
+        return None
+
+    @app.get("/items/{item_id}")
+    async def item(item_id: str, _: Token) -> None:
+        return None
+
+    @app.post("/admin", openapi_extra={REQUIRED_PERMISSION: "users:manage"})
+    async def admin(_: Token) -> None:
+        return None
+
+    return app
+
+
+def _operation(schema: dict[str, Any], route: str, method: str) -> dict[str, Any]:
+    operation: dict[str, Any] = schema["paths"][route][method]
+    return operation
+
+
+def test_openapi_validation_errors_are_documented_as_problem_details() -> None:
+    schema = _documented_app().openapi()
+
+    response = _operation(schema, "/public", "post")["responses"]["422"]
+
+    assert response["content"] == {
+        PROBLEM_CONTENT_TYPE: {"schema": {"$ref": "#/components/schemas/Problem"}}
+    }
+    assert "HTTPValidationError" not in schema["components"]["schemas"]
+    assert "Problem" in schema["components"]["schemas"]
+
+
+def test_openapi_access_levels_follow_security_and_required_permissions() -> None:
+    schema = _documented_app().openapi()
+    public = _operation(schema, "/public", "post")
+    item = _operation(schema, "/items/{item_id}", "get")
+    admin = _operation(schema, "/admin", "post")
+
+    assert public["x-access"] == "public"
+    assert "401" not in public["responses"]
+    assert item["x-access"] == "user"
+    assert {"401", "404"} <= set(item["responses"])
+    assert admin["x-access"] == "admin"
+    assert {"401", "403"} <= set(admin["responses"])
+    assert "users:manage" in admin["description"]
+
+
+def test_openapi_documentation_is_generated_once() -> None:
+    app = _documented_app()
+
+    assert app.openapi() is app.openapi()

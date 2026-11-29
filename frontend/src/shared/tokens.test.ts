@@ -1,0 +1,50 @@
+/// <reference types="node" />
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
+
+function token(name: string): string {
+  const match = new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i").exec(css);
+  if (match?.[1] === undefined) {
+    throw new Error(`missing token ${name}`);
+  }
+  return match[1];
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+  const [r = 0, g = 0, b = 0] = channels.map((c) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(foreground: string, background: string): number {
+  const [light, dark] = [luminance(token(foreground)), luminance(token(background))].sort(
+    (a, b) => b - a,
+  );
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+const SURFACES = ["color-bg", "color-surface", "color-surface-raised", "color-surface-overlay"];
+
+test.each(SURFACES)("NFR-055 text tokens reach 4.5:1 on %s", (surface) => {
+  for (const text of ["color-text", "color-text-muted", "color-text-subtle", "color-accent"]) {
+    expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("NFR-055 the primary button label reaches 4.5:1", () => {
+  expect(contrast("color-accent-contrast", "color-accent")).toBeGreaterThanOrEqual(4.5);
+});
+
+test.each(SURFACES)("NFR-055 focus and field borders reach 3:1 on %s", (surface) => {
+  expect(contrast("color-focus", surface)).toBeGreaterThanOrEqual(3);
+  expect(contrast("color-danger", surface)).toBeGreaterThanOrEqual(3);
+});
+
+test("the light paper theme is not shipped", () => {
+  expect(css).not.toMatch(/data-theme="light"/);
+});

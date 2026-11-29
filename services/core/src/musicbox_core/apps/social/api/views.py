@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from musicbox_common.pagination import parse_limit
 from musicbox_core.apps.platform.authentication import principal_of, require_principal
 from musicbox_core.apps.platform.permissions import IsAuthenticatedPrincipal
+from musicbox_core.apps.platform.schema import Access, access
 from musicbox_core.apps.social import services
 from musicbox_core.apps.social.api.serializers import FollowPageSerializer
 from musicbox_core.apps.social.selectors import follow_page
@@ -26,6 +27,7 @@ PAGE_PARAMS = [
 class FollowView(APIView):
     permission_classes = [IsAuthenticatedPrincipal]  # noqa: RUF012  # DRF view config
 
+    @access(Access.USER, {422: "self_follow: users cannot follow themselves."})
     @extend_schema(
         request=None,
         responses={204: None},
@@ -36,6 +38,7 @@ class FollowView(APIView):
         services.follow(require_principal(request), username)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @access(Access.USER)
     @extend_schema(
         request=None,
         responses={204: None},
@@ -82,6 +85,7 @@ class _FollowListView(APIView):
 class FollowersView(_FollowListView):
     direction = "followers"
 
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=PAGE_PARAMS,
         responses=FollowPageSerializer,
@@ -95,6 +99,7 @@ class FollowersView(_FollowListView):
 class FollowingView(_FollowListView):
     direction = "following"
 
+    @access(Access.OPTIONAL)
     @extend_schema(
         parameters=PAGE_PARAMS,
         responses=FollowPageSerializer,
