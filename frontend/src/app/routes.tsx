@@ -11,6 +11,10 @@ import { DiscoverPage } from "@/features/catalog/DiscoverPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
+import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
+import { EditReviewPage } from "@/features/reviews/EditReviewPage";
+import { ReviewDetailPage } from "@/features/reviews/ReviewDetailPage";
+import { WriteReviewPage } from "@/features/reviews/WriteReviewPage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -31,14 +35,8 @@ export const routes: RouteObject[] = [
       { path: "search", element: <SearchPage /> },
       { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
       { path: "albums/:albumId", element: <AlbumPage /> },
-      {
-        path: "albums/:albumId/reviews",
-        element: pending("All reviews", "Every review of this album, newest or most liked first."),
-      },
-      {
-        path: "reviews/:reviewId",
-        element: pending("Review", "A review with its likes and comments."),
-      },
+      { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
+      { path: "reviews/:reviewId", element: <ReviewDetailPage /> },
       { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
       { path: "u/:username", element: <ProfilePage /> },
       { path: "u/:username/:tab", element: <ProfilePage /> },
@@ -66,6 +64,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: "feed", element: pending("Home feed", "Activity from people you follow.") },
           { path: "diary", element: <MyDiaryRedirect /> },
+          { path: "albums/:albumId/write", element: <WriteReviewPage /> },
+          { path: "reviews/:reviewId/edit", element: <EditReviewPage /> },
           {
             path: "notifications",
             element: pending("Notifications", "Follows, likes and comments on your content."),

@@ -11,11 +11,13 @@ import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState, LoadingState, QueryErrorState } from "@/shared/ui/States";
 
 import { FollowButton } from "./FollowButton";
+import { UserReviewList } from "@/features/reviews/ReviewLists";
+
 import { FollowList } from "./FollowList";
 import styles from "./profile.module.css";
 
 const TABS = [
-  { id: "reviews", label: "Reviews", count: "reviews", built: false },
+  { id: "reviews", label: "Reviews", count: "reviews", built: true },
   { id: "diary", label: "Diary", count: "diary_entries", built: false },
   { id: "ratings", label: "Ratings", count: "ratings", built: false },
   { id: "posts", label: "Posts", count: "posts", built: false },
@@ -116,7 +118,7 @@ function UnbuiltTab({ label }: { label: string }) {
   return (
     <EmptyState
       title={`${label} isn't built yet`}
-      description="This section arrives with the reviews, diary and posts screens. The count above is live."
+      description="This section arrives in a later release. The count above is live."
     />
   );
 }
@@ -160,6 +162,8 @@ export function ProfilePage() {
             username={data.username}
             direction={active}
           />
+        ) : active === "reviews" ? (
+          <UserReviewList username={data.username} />
         ) : (
           <UnbuiltTab label={current.label} />
         )}

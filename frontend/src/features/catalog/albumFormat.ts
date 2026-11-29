@@ -43,7 +43,3 @@ export function formatShortDate(iso: string): string {
 export function bucketRating(index: number): number {
   return (index + 1) / 2;
 }
-
-export function formatStars(value: number): string {
-  return `${value.toFixed(1)} ★`;
-}

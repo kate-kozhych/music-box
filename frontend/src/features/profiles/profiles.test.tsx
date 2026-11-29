@@ -47,6 +47,9 @@ function api(viewer: { follows: boolean | null; is_self: boolean }) {
     if (call.url === "/api/v1/users/bob/followers") {
       return json(200, { items: [follower(0), follower(1)], next_cursor: "page-2" });
     }
+    if (call.url === "/api/v1/users/bob/reviews") {
+      return json(200, { items: [], next_cursor: null });
+    }
     if (call.url === "/api/v1/users/bob/following") {
       return json(200, { items: [], next_cursor: null });
     }
@@ -72,7 +75,7 @@ test("US-004 guests see a public profile with live counts and plain-text bio", a
   );
   const tabs = screen.getByRole("navigation", { name: "Profile sections" });
   expect(within(tabs).getByRole("link", { name: /6\s*Posts/ })).toBeInTheDocument();
-  expect(screen.getByText("Reviews isn't built yet")).toBeInTheDocument();
+  expect(await screen.findByText("No reviews yet")).toBeInTheDocument();
 });
 
 test("US-004 AC3 an unknown or blocked profile is a 404 page", async () => {
@@ -172,7 +175,9 @@ test("US-010 AC5 following an account that disappeared explains why", async () =
   serve((call) =>
     call.url === "/api/v1/users/bob"
       ? json(200, profile({ follows: false, is_self: false }))
-      : json(404, { code: "not_found", status: 404 }),
+      : call.url === "/api/v1/users/bob/reviews"
+        ? json(200, { items: [], next_cursor: null })
+        : json(404, { code: "not_found", status: 404 }),
   );
   renderApp("/u/bob");
 

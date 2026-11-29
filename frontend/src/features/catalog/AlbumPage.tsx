@@ -1,24 +1,19 @@
 import { Link, useLocation, useParams } from "react-router";
 
 import { useAlbumsRetrieveQuery } from "@/api/generated/coreApi";
-import type { AlbumDetail, RecentReview } from "@/api/generated/coreApi";
+import type { AlbumDetail } from "@/api/generated/coreApi";
 import { problemKind } from "@/api/problem";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { loginPath } from "@/app/routing/returnTo";
 import { useAppSelector } from "@/app/store";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { profilePath } from "@/shared/paths";
-import { Avatar } from "@/shared/ui/Avatar";
+import { albumPath } from "@/shared/paths";
+import { ButtonLink } from "@/shared/ui/Button";
+import { ReviewCard } from "@/features/reviews/ReviewCard";
 import { CoverArt } from "@/shared/ui/CoverArt";
 import { EmptyState, LoadingState, QueryErrorState } from "@/shared/ui/States";
 
-import {
-  formatAverage,
-  formatReleaseDate,
-  formatShortDate,
-  formatStars,
-  releaseTypeLabel,
-} from "./albumFormat";
+import { formatAverage, formatReleaseDate, releaseTypeLabel } from "./albumFormat";
 import styles from "./album.module.css";
 import { CatalogAttribution } from "./CatalogAttribution";
 import { RatingHistogram } from "./RatingHistogram";
@@ -116,7 +111,7 @@ function YourActivity({ album }: { album: AlbumDetail }) {
               <dt>Your review</dt>
               <dd>
                 {album.viewer.review_id === null ? (
-                  "Not reviewed"
+                  <Link to={`${albumPath(album)}/write`}>Write a review</Link>
                 ) : (
                   <Link to={`/reviews/${encodeURIComponent(album.viewer.review_id)}`}>
                     Open your review
@@ -133,63 +128,45 @@ function YourActivity({ album }: { album: AlbumDetail }) {
               </dd>
             </div>
           </dl>
-          <p className={styles.future}>Writing reviews and logging listens arrive next.</p>
+          <p className={styles.future}>Logging listens arrives next.</p>
         </>
       )}
     </section>
   );
 }
 
-function ReviewPreview({ review }: { review: RecentReview }) {
-  return (
-    <li className={styles.review}>
-      <div className={styles.reviewHead}>
-        <Avatar
-          name={review.author.display_name}
-          seed={review.author.user_id}
-          url={review.author.avatar_url}
-          size="sm"
-          decorative
-        />
-        <div>
-          <Link to={profilePath(review.author.username)} className={styles.reviewAuthor}>
-            {review.author.display_name}
-          </Link>
-          <p className={styles.reviewMeta}>
-            {review.rating !== null && <span>{formatStars(review.rating)} · </span>}
-            <time dateTime={review.created_at}>{formatShortDate(review.created_at)}</time>
-            {review.edited && " · edited"}
-          </p>
-        </div>
-      </div>
-      <p className={styles.reviewBody}>
-        {review.body}
-        {review.truncated && "…"}
-      </p>
-      <Link to={`/reviews/${encodeURIComponent(review.id)}`} className={styles.reviewLink}>
-        Read review<span className="visually-hidden"> by {review.author.display_name}</span>
-      </Link>
-    </li>
-  );
-}
-
 function Reviews({ album }: { album: AlbumDetail }) {
+  const user = useAppSelector((state) => state.auth.user);
+  const writeHref = `${albumPath(album)}/write`;
   return (
     <section className={styles.reviews} aria-labelledby="reviews-title">
       <div className={styles.reviewsHead}>
         <h2 id="reviews-title" className={styles.panelTitle}>
           Recent reviews
         </h2>
-        {album.recent_reviews.length > 0 && (
-          <Link to={`/albums/${encodeURIComponent(album.id)}/reviews`}>All reviews</Link>
-        )}
+        <Link to={`${albumPath(album)}/reviews`}>All reviews</Link>
       </div>
       {album.recent_reviews.length === 0 ? (
-        <EmptyState title="No reviews yet" description="Reviews from listeners will appear here." />
+        <EmptyState
+          title="No reviews yet"
+          description="Be the first to say what you think of it."
+          action={
+            <ButtonLink
+              to={
+                user === null ? loginPath({ pathname: writeHref, search: "", hash: "" }) : writeHref
+              }
+              variant="primary"
+            >
+              Write the first review
+            </ButtonLink>
+          }
+        />
       ) : (
         <ul className={styles.reviewList}>
           {album.recent_reviews.map((review) => (
-            <ReviewPreview key={review.id} review={review} />
+            <li key={review.id}>
+              <ReviewCard review={review} showAlbum={false} />
+            </li>
           ))}
         </ul>
       )}

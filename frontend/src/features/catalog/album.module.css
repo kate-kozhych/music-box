@@ -200,45 +200,6 @@
   list-style: none;
 }
 
-.review {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.reviewHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.reviewAuthor {
-  color: var(--color-text);
-  font-weight: var(--weight-semibold);
-}
-
-.reviewMeta {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.reviewBody {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.reviewLink {
-  align-self: flex-start;
-  font-size: var(--font-size-sm);
-}
-
 @media (min-width: 48rem) {
   .header {
     grid-template-columns: minmax(12rem, 18rem) 1fr;
