@@ -5,7 +5,6 @@ import styles from "./album.module.css";
 
 export function RatingHistogram({ distribution }: { distribution: number[] }) {
   const peak = Math.max(1, ...distribution);
-  const total = distribution.reduce((sum, value) => sum + value, 0);
   return (
     <figure className={styles.histogram}>
       <figcaption className={styles.histogramCaption}>Rating distribution</figcaption>
@@ -31,7 +30,6 @@ export function RatingHistogram({ distribution }: { distribution: number[] }) {
         <span>0.5</span>
         <span>5.0</span>
       </div>
-      {total === 0 && <p className={styles.muted}>No ratings yet</p>}
     </figure>
   );
 }
