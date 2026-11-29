@@ -1,0 +1,78 @@
+.cover,
+.sleeve {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sleeve);
+  flex-shrink: 0;
+}
+
+.cover {
+  object-fit: cover;
+  background: var(--color-surface-raised);
+}
+
+.sleeve {
+  --sleeve-hue: 30;
+  --sleeve-base: hsl(var(--sleeve-hue) 32% 16%);
+  --sleeve-tint: hsl(var(--sleeve-hue) 48% 30%);
+  --label-colour: hsl(var(--sleeve-hue) 62% 62%);
+
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  background:
+    linear-gradient(145deg, var(--sleeve-tint) 0%, var(--sleeve-base) 58%, #0c0c0e 100%),
+    var(--sleeve-base);
+  border: 1px solid rgb(255 255 255 / 6%);
+}
+
+.disc {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 78%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(circle, transparent 0 31%, rgb(255 255 255 / 5%) 31.5% 32%, transparent 32.5%),
+    repeating-radial-gradient(circle, #111114 0 1.4%, #19191d 1.4% 2.8%), #111114;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 60%),
+    0 8px 20px rgb(0 0 0 / 50%);
+}
+
+.label {
+  display: grid;
+  place-items: center;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b0b0d 0 6%, var(--label-colour) 7%);
+  color: #16120a;
+  font-weight: 800;
+  font-size: max(0.5rem, 9cqi);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5%;
+  background: linear-gradient(90deg, rgb(0 0 0 / 35%), transparent);
+}
+
+.variant1 .disc {
+  left: 62%;
+}
+
+.variant2 .disc {
+  top: 58%;
+  left: 40%;
+  width: 70%;
+}
