@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { Provider } from "react-redux";
-import { RouterProvider, createMemoryRouter } from "react-router";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 
 import { clearAccessToken } from "@/api/tokenStore";
 import { routes } from "@/app/routes";

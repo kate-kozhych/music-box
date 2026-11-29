@@ -1,4 +1,5 @@
 import { coreApi } from "@/api/generated/coreApi";
+import { identityApi } from "@/api/generated/identityApi";
 
 type CoreTag =
   | "moderation"
@@ -54,4 +55,30 @@ export const enhancedCoreApi = coreApi.enhanceEndpoints({
   endpoints: Object.fromEntries(
     Object.entries(coreInvalidation).map(([name, tags]) => [name, { invalidatesTags: [...tags] }]),
   ),
+});
+
+export const CORE_PROJECTION_LAG_MS = 2500;
+
+type SyncLifecycle = {
+  dispatch: (action: ReturnType<typeof coreApi.util.invalidateTags>) => unknown;
+  queryFulfilled: Promise<unknown>;
+};
+
+async function refreshCoreProfiles(_arg: unknown, { dispatch, queryFulfilled }: SyncLifecycle) {
+  try {
+    await queryFulfilled;
+  } catch {
+    return;
+  }
+  window.setTimeout(() => {
+    dispatch(coreApi.util.invalidateTags(["profiles", "social"]));
+  }, CORE_PROJECTION_LAG_MS);
+}
+
+export const enhancedIdentityApi = identityApi.enhanceEndpoints({
+  endpoints: {
+    patchAccountApiV1AccountPatch: { onQueryStarted: refreshCoreProfiles },
+    putAvatarApiV1AccountAvatarPut: { onQueryStarted: refreshCoreProfiles },
+    deleteAvatarApiV1AccountAvatarDelete: { onQueryStarted: refreshCoreProfiles },
+  },
 });

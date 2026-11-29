@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 import styles from "./field.module.css";
 
@@ -25,6 +25,45 @@ export function TextField({ label, hint, error, id, ...input }: TextFieldProps) 
         {...input}
         id={inputId}
         className={styles.input}
+        aria-invalid={error === undefined ? undefined : true}
+        aria-describedby={describedBy}
+      />
+      {hint !== undefined && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      {error !== undefined && (
+        <p id={errorId} className={styles.error}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  hint?: string;
+  error?: string | undefined;
+};
+
+export function TextAreaField({ label, hint, error, id, ...textarea }: TextAreaFieldProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const hintId = hint === undefined ? undefined : `${fieldId}-hint`;
+  const errorId = error === undefined ? undefined : `${fieldId}-error`;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={fieldId}>
+        {label}
+      </label>
+      <textarea
+        {...textarea}
+        id={fieldId}
+        className={`${styles.input} ${styles.textarea}`}
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy}
       />

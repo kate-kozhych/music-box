@@ -8,6 +8,7 @@ import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -65,10 +66,7 @@ export const routes: RouteObject[] = [
             path: "notifications",
             element: pending("Notifications", "Follows, likes and comments on your content."),
           },
-          {
-            path: "settings",
-            element: pending("Settings", "Profile, avatar, password and account."),
-          },
+          { path: "settings", element: <SettingsPage /> },
           {
             path: "admin",
             element: <RequireAdmin />,

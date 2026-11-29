@@ -126,17 +126,6 @@
   border-color: var(--color-border-strong);
 }
 
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-weight: var(--weight-bold);
-}
-
 .accountName {
   display: none;
   max-width: 10rem;

@@ -87,6 +87,11 @@ export async function logout(dispatch: AppDispatch): Promise<void> {
   publishSession({ type: "signed-out" });
 }
 
+export function forgetSession(): void {
+  endSession();
+  publishSession({ type: "signed-out" });
+}
+
 export function followOtherTabs(dispatch: AppDispatch, getState: () => RootState): () => void {
   return subscribeToSession((message) => {
     const { user, status } = getState().auth;

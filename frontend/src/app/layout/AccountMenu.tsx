@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { useAppDispatch } from "@/app/store";
 import type { SessionUser } from "@/features/auth/authSlice";
 import { logout } from "@/features/auth/session";
+import { Avatar } from "@/shared/ui/Avatar";
 import { Icon } from "@/shared/ui/Icon";
 
 import styles from "./layout.module.css";
@@ -64,9 +65,13 @@ export function AccountMenu({ user }: { user: SessionUser }) {
           setOpen((value) => !value);
         }}
       >
-        <span className={styles.avatar} aria-hidden="true">
-          {[...user.display_name][0]?.toUpperCase() ?? "?"}
-        </span>
+        <Avatar
+          name={user.display_name}
+          seed={user.id}
+          url={user.avatar_url}
+          size="xs"
+          decorative
+        />
         <span className={styles.accountName}>{user.display_name}</span>
         <span className="visually-hidden">account menu</span>
         <Icon name="chevron" size={16} />
@@ -87,7 +92,9 @@ export function AccountMenu({ user }: { user: SessionUser }) {
               className={styles.accountLink}
               onClick={() => {
                 close();
-                void logout(dispatch).then(() => navigate("/"));
+                void Promise.resolve(navigate("/", { flushSync: true })).then(() =>
+                  logout(dispatch),
+                );
               }}
             >
               Log out
