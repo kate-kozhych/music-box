@@ -6,6 +6,7 @@ import { safeReturnPath } from "@/app/routing/returnTo";
 import { store } from "@/app/store";
 import { restoreUnavailable } from "@/features/auth/authSlice";
 import { callsTo, json, jwt, serve } from "@/test/http";
+import { attribution } from "@/test/catalog";
 import { admin, ann, renderApp, resetSession, signIn } from "@/test/renderApp";
 
 const album = {
@@ -20,7 +21,7 @@ const album = {
   rating_count: 2,
 };
 
-const discover = { items: [album], page: 1, size: 24, total: 1, attribution: {} };
+const discover = { items: [album], page: 1, size: 24, total: 1, attribution };
 
 beforeEach(() => {
   resetSession();

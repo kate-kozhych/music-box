@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router";
+
 import { useDiscoverAlbumsListQuery } from "@/api/generated/coreApi";
 import type { DiscoverAlbumPage } from "@/api/generated/coreApi";
 import { useAppSelector } from "@/app/store";
@@ -6,6 +9,11 @@ import { AlbumCard, AlbumGrid } from "@/shared/ui/AlbumCard";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState, QueryErrorState, SkeletonGrid } from "@/shared/ui/States";
 import { Wordmark } from "@/shared/ui/Wordmark";
+import { PageHeader } from "@/shared/ui/PageHeader";
+import { Pagination } from "@/shared/ui/Pagination";
+import { PAGE_PARAM, parsePage } from "@/shared/paths";
+
+import { CatalogAttribution } from "./CatalogAttribution";
 
 import styles from "./discover.module.css";
 
@@ -74,17 +82,17 @@ function SectionHeading({ data }: { data: DiscoverAlbumPage | undefined }) {
       <p className={styles.sectionHint}>
         {ranked
           ? "Ranked by how many listeners rated them."
-          : "Nobody has rated these albums yet. Rate one to start the rankings."}
+          : "Nobody has rated these albums yet, so the newest releases come first."}
       </p>
     </div>
   );
 }
 
-function PopularAlbums({ query }: { query: DiscoverQuery }) {
-  const { error, isLoading, isFetching, refetch } = query;
-  const data: DiscoverAlbumPage | undefined = query.data;
+function PopularAlbums({ query, page }: { query: DiscoverQuery; page: number }) {
+  const { error, isFetching, refetch } = query;
+  const data: DiscoverAlbumPage | undefined = query.currentData;
 
-  if (isLoading) {
+  if (data === undefined && error === undefined) {
     return <SkeletonGrid items={12} label="Loading albums…" />;
   }
   if (error !== undefined) {
@@ -98,7 +106,12 @@ function PopularAlbums({ query }: { query: DiscoverQuery }) {
     );
   }
   if (data === undefined || data.items.length === 0) {
-    return (
+    return page > 1 ? (
+      <EmptyState
+        title="No albums on this page"
+        description="This page is past the end of the catalog."
+      />
+    ) : (
       <EmptyState
         title="No albums in the catalog yet"
         description="Once albums are imported they will appear here."
@@ -119,14 +132,36 @@ function PopularAlbums({ query }: { query: DiscoverQuery }) {
 }
 
 export function DiscoverPage() {
-  useDocumentTitle("Discover");
-  const query = useDiscoverAlbumsListQuery({ sort: "popular", size: PAGE_SIZE });
+  const [params] = useSearchParams();
+  const page = parsePage(params.get(PAGE_PARAM));
+  useDocumentTitle(page === 1 ? "Discover" : `Discover · page ${page}`);
+  const query = useDiscoverAlbumsListQuery({ sort: "popular", size: PAGE_SIZE, page });
+  const data = query.currentData;
+  const pageCount = data === undefined ? 0 : Math.ceil(data.total / PAGE_SIZE);
+
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+  }, [page]);
+
   return (
     <>
-      <Hero />
+      {page === 1 ? (
+        <Hero />
+      ) : (
+        <PageHeader
+          eyebrow="Discover"
+          title={`Page ${page}`}
+          description="More from the catalog."
+        />
+      )}
       <section className={styles.section} aria-labelledby="popular-title">
-        <SectionHeading data={query.data} />
-        <PopularAlbums query={query} />
+        <SectionHeading data={data} />
+        <PopularAlbums query={query} page={page} />
+        {data !== undefined && data.items.length === 0 && page > 1 && (
+          <ButtonLink to="/">Back to the first page</ButtonLink>
+        )}
+        <Pagination page={page} pageCount={pageCount} label="Discover pages" />
+        {data !== undefined && <CatalogAttribution attribution={data.attribution} />}
       </section>
     </>
   );

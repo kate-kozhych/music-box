@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { albumPath } from "@/shared/paths";
+
 import { CoverArt } from "./CoverArt";
 import styles from "./albumCard.module.css";
 
 export type AlbumCardAlbum = {
-  id: string;
+  id: string | null;
   mbid: string;
   title: string;
   artist_credit: string;
@@ -29,7 +31,7 @@ export function AlbumCard({ album }: { album: AlbumCardAlbum }) {
   const meta = [album.year, TYPE_LABELS[album.type] ?? album.type].filter(Boolean).join(" · ");
   return (
     <article className={styles.card}>
-      <Link to={`/albums/${album.id}`} className={styles.link}>
+      <Link to={albumPath(album)} className={styles.link}>
         <CoverArt
           mbid={album.mbid}
           title={album.title}
