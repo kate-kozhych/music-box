@@ -289,13 +289,18 @@ jobs:
         run: npm test
 
   contracts:
-    name: Contracts — OpenAPI documents (NFR-075)
+    name: Contracts — OpenAPI and generated clients (NFR-075)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install libmysqlclient headers
         run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
       - uses: ./.github/actions/poetry-install
@@ -309,6 +314,11 @@ jobs:
           project: services/notification
       - name: OpenAPI documents are current
         run: make contracts-check
+      - working-directory: frontend
+        run: npm ci
+      - name: Generated clients are current
+        working-directory: frontend
+        run: npm run codegen && git diff --exit-code -- src/api/generated
 
   compose-smoke:
     name: Compose stack + smoke (US-044, US-046)
