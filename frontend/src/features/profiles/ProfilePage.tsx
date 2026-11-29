@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useParams } from "react-router";
 
 import { useUsersRetrieveQuery } from "@/api/generated/coreApi";
@@ -70,24 +71,43 @@ function ProfileHeader({ profile }: { profile: PublicProfile }) {
 }
 
 function ProfileTabs({ profile, active }: { profile: PublicProfile; active: TabId }) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const tab = activeRef.current;
+    if (scroller === null || tab === null) {
+      return;
+    }
+    const start = tab.offsetLeft - scroller.offsetLeft;
+    const end = start + tab.offsetWidth;
+    if (start < scroller.scrollLeft || end > scroller.scrollLeft + scroller.clientWidth) {
+      scroller.scrollLeft = Math.max(0, start - 24);
+    }
+  }, [active]);
   return (
     <nav className={styles.tabs} aria-label="Profile sections">
-      <ul className={styles.tabList}>
-        {TABS.map((tab) => (
-          <li key={tab.id}>
-            <Link
-              to={`/u/${encodeURIComponent(profile.username)}/${tab.id}`}
-              className={tab.id === active ? `${styles.tab} ${styles.activeTab}` : `${styles.tab}`}
-              aria-current={tab.id === active ? "page" : undefined}
-            >
-              <span className={styles.tabCount}>
-                {countFormat.format(profile.counts[tab.count])}
-              </span>
-              <span>{tab.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.tabScroller} ref={scrollerRef}>
+        <ul className={styles.tabList}>
+          {TABS.map((tab) => (
+            <li key={tab.id}>
+              <Link
+                ref={tab.id === active ? activeRef : undefined}
+                to={`/u/${encodeURIComponent(profile.username)}/${tab.id}`}
+                className={
+                  tab.id === active ? `${styles.tab} ${styles.activeTab}` : `${styles.tab}`
+                }
+                aria-current={tab.id === active ? "page" : undefined}
+              >
+                <span className={styles.tabCount}>
+                  {countFormat.format(profile.counts[tab.count])}
+                </span>
+                <span>{tab.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

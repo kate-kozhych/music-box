@@ -173,3 +173,29 @@ test("US-009 AC3 the last admin is told why deletion failed", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("last active admin");
   expect(store.getState().auth.user?.id).toBe(ann.id);
 });
+
+test("US-006 AC3 a file the server rejects by content is explained", async () => {
+  serveAccount((url) =>
+    url === "/api/v1/account/avatar"
+      ? json(422, { code: "unsupported_media_type", status: 422 })
+      : null,
+  );
+  renderApp("/settings");
+  const file = new File(["MZ"], "renamed.png", { type: "image/png" });
+
+  await userEvent.upload(await screen.findByLabelText("Avatar image"), file);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("isn't a JPEG, PNG or WebP image");
+});
+
+test("P04 guests cannot open settings and keep the return URL", async () => {
+  resetSession();
+  serve(() => json(401, { code: "token_invalid", status: 401 }));
+  const { router } = renderApp("/settings");
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/login");
+  });
+  expect(new URLSearchParams(router.state.location.search).get("next")).toBe("/settings");
+  expect(callsTo("/api/v1/account")).toHaveLength(0);
+});

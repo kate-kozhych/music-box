@@ -59,9 +59,34 @@
 }
 
 .tabs {
+  position: relative;
   margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
+}
+
+.tabScroller {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--space-6);
+  scrollbar-width: thin;
+  padding: 4px 4px 0;
+  margin: -4px -4px 0;
+}
+
+.tabs::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 1px auto;
+  width: var(--space-6);
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-bg));
+}
+
+@media (min-width: 48rem) {
+  .tabs::after {
+    display: none;
+  }
 }
 
 .tabList {
@@ -73,6 +98,7 @@
 }
 
 .tab {
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -84,6 +110,10 @@
   font-size: var(--font-size-sm);
   text-decoration: none;
   white-space: nowrap;
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
 }
 
 .tab:hover {
@@ -160,4 +190,17 @@
   .actions {
     grid-column: auto;
   }
+}
+
+.follow {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.followError {
+  max-width: 16rem;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
 }

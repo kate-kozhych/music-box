@@ -6,8 +6,11 @@ import {
 } from "@/api/generated/coreApi";
 import { loginPath } from "@/app/routing/returnTo";
 import { useAppSelector } from "@/app/store";
+import { describeProblem, problemKind } from "@/api/problem";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { Button, ButtonLink } from "@/shared/ui/Button";
+
+import styles from "./profile.module.css";
 
 export function FollowButton({
   username,
@@ -24,7 +27,7 @@ export function FollowButton({
   const [follow, followState] = useUsersFollowUpdateMutation();
   const [unfollow, unfollowState] = useUsersFollowDestroyMutation();
   const busy = followState.isLoading || unfollowState.isLoading;
-  const failed = followState.isError || unfollowState.isError;
+  const error = followState.error ?? unfollowState.error;
 
   if (user === null) {
     return (
@@ -38,7 +41,7 @@ export function FollowButton({
   }
   const target = { username: encodeURIComponent(username) };
   return (
-    <span>
+    <span className={styles.follow}>
       <Button
         variant={follows ? "secondary" : "primary"}
         busy={busy}
@@ -50,9 +53,11 @@ export function FollowButton({
       >
         {follows ? "Following" : "Follow"}
       </Button>
-      {failed && (
-        <span role="alert" className="visually-hidden">
-          That didn&apos;t work. Try again.
+      {error !== undefined && (
+        <span role="alert" className={styles.followError}>
+          {problemKind(error) === "not_found"
+            ? "This account is no longer available."
+            : `${describeProblem(error).title}. Try again.`}
         </span>
       )}
     </span>

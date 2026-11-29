@@ -166,3 +166,46 @@ test("guests keep the profile route after following the login prompt", async () 
     expect(new URLSearchParams(router.state.location.search).get("next")).toBe("/u/bob/followers");
   });
 });
+
+test("US-010 AC5 following an account that disappeared explains why", async () => {
+  signIn(ann);
+  serve((call) =>
+    call.url === "/api/v1/users/bob"
+      ? json(200, profile({ follows: false, is_self: false }))
+      : json(404, { code: "not_found", status: 404 }),
+  );
+  renderApp("/u/bob");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Follow Bob Listener" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This account is no longer available.",
+  );
+});
+
+test("US-011 AC2 my own entry in a list has no follow button", async () => {
+  signIn({ ...ann, username: "fan1" });
+  serve((call) =>
+    call.url === "/api/v1/users/bob"
+      ? json(200, profile({ follows: false, is_self: false }))
+      : json(200, {
+          items: [follower(0), { ...follower(1), viewer_follows: null }],
+          next_cursor: null,
+        }),
+  );
+  renderApp("/u/bob/followers");
+
+  expect(await screen.findByRole("link", { name: "Fan 1" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Fan 1/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Unfollow Fan 0" })).toBeInTheDocument();
+});
+
+test("the selected profile tab is marked as the current page", async () => {
+  api({ follows: null, is_self: false });
+  renderApp("/u/bob/following");
+
+  expect(await screen.findByRole("link", { name: /Following/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
