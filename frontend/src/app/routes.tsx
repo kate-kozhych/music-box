@@ -13,9 +13,7 @@ import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
-import { EditReviewPage } from "@/features/reviews/EditReviewPage";
 import { ReviewDetailPage } from "@/features/reviews/ReviewDetailPage";
-import { WriteReviewPage } from "@/features/reviews/WriteReviewPage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -66,8 +64,20 @@ export const routes: RouteObject[] = [
         children: [
           { path: "feed", element: pending("Home feed", "Activity from people you follow.") },
           { path: "diary", element: <MyDiaryRedirect /> },
-          { path: "albums/:albumId/write", element: <WriteReviewPage /> },
-          { path: "reviews/:reviewId/edit", element: <EditReviewPage /> },
+          {
+            path: "albums/:albumId/write",
+            lazy: () =>
+              import("@/features/reviews/WriteReviewPage").then((module) => ({
+                Component: module.WriteReviewPage,
+              })),
+          },
+          {
+            path: "reviews/:reviewId/edit",
+            lazy: () =>
+              import("@/features/reviews/EditReviewPage").then((module) => ({
+                Component: module.EditReviewPage,
+              })),
+          },
           {
             path: "notifications",
             element: pending("Notifications", "Follows, likes and comments on your content."),
