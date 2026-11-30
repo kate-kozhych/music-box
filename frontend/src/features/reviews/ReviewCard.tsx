@@ -36,7 +36,7 @@ function plural(count: number, word: string): string {
 export function HiddenBanner({ reason }: { reason?: string | null | undefined }) {
   return (
     <p className={styles.hidden} role="note">
-      Hidden by a moderator{reason ? `: ${reason}` : ""}. Only you and admins can see it.
+      Hidden by a moderator{reason ? `: ${reason}` : ""}. Only its author and admins can see it.
     </p>
   );
 }

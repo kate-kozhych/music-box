@@ -317,3 +317,18 @@ test("the profile Reviews tab lists reviews with their albums", async () => {
   );
   expect(screen.getByText("Glitchy and gorgeous")).toBeInTheDocument();
 });
+
+test("R04 an admin reading someone else's hidden review sees the banner without author actions", async () => {
+  signInAs(admin);
+  route({
+    "/api/v1/reviews/review-1": () =>
+      json(200, review({ hidden: true, hidden_reason: "Spoilers" })),
+  });
+  renderApp("/reviews/review-1");
+
+  expect(await screen.findByRole("note")).toHaveTextContent(
+    "Hidden by a moderator: Spoilers. Only its author and admins can see it.",
+  );
+  expect(screen.queryByRole("link", { name: "Edit review" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete review" })).toBeNull();
+});
