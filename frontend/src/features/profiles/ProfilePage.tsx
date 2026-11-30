@@ -12,6 +12,7 @@ import { EmptyState, LoadingState, QueryErrorState } from "@/shared/ui/States";
 
 import { FollowButton } from "./FollowButton";
 import { DiaryList } from "@/features/diary/DiaryList";
+import { UserPostList } from "@/features/posts/UserPostList";
 import { UserRatingList } from "@/features/ratings/UserRatingList";
 import { UserReviewList } from "@/features/reviews/ReviewLists";
 
@@ -22,7 +23,7 @@ const TABS = [
   { id: "reviews", label: "Reviews", count: "reviews", built: true },
   { id: "diary", label: "Diary", count: "diary_entries", built: true },
   { id: "ratings", label: "Ratings", count: "ratings", built: true },
-  { id: "posts", label: "Posts", count: "posts", built: false },
+  { id: "posts", label: "Posts", count: "posts", built: true },
   { id: "followers", label: "Followers", count: "followers", built: true },
   { id: "following", label: "Following", count: "following", built: true },
 ] as const;
@@ -173,6 +174,8 @@ export function ProfilePage() {
           <DiaryList username={data.username} isOwner={data.viewer.is_self} />
         ) : active === "ratings" ? (
           <UserRatingList username={data.username} />
+        ) : active === "posts" ? (
+          <UserPostList username={data.username} isOwner={data.viewer.is_self} />
         ) : (
           <UnbuiltTab label={current.label} />
         )}

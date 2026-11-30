@@ -11,6 +11,7 @@ import { DiscoverPage } from "@/features/catalog/DiscoverPage";
 import { DiaryEntryPage } from "@/features/diary/DiaryEntryPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
+import { PostDetailPage } from "@/features/posts/PostDetailPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
 import { ReviewDetailPage } from "@/features/reviews/ReviewDetailPage";
@@ -37,7 +38,7 @@ export const routes: RouteObject[] = [
       { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
       { path: "reviews/:reviewId", element: <ReviewDetailPage /> },
       { path: "diary/:entryId", element: <DiaryEntryPage /> },
-      { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
+      { path: "posts/:postId", element: <PostDetailPage /> },
       { path: "u/:username", element: <ProfilePage /> },
       { path: "u/:username/:tab", element: <ProfilePage /> },
       {
@@ -69,6 +70,13 @@ export const routes: RouteObject[] = [
             lazy: () =>
               import("@/features/reviews/WriteReviewPage").then((module) => ({
                 Component: module.WriteReviewPage,
+              })),
+          },
+          {
+            path: "posts/:postId/edit",
+            lazy: () =>
+              import("@/features/posts/EditPostPage").then((module) => ({
+                Component: module.EditPostPage,
               })),
           },
           {
