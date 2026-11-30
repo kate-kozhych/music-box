@@ -6,6 +6,7 @@ import styles from "./cursorPages.module.css";
 
 export type CursorPageProps = {
   cursor: string | undefined;
+  index: number;
   isFirst: boolean;
   isLast: boolean;
   more: (nextCursor: string | null) => ReactNode;
@@ -25,6 +26,7 @@ export function CursorPages({
         <Fragment key={cursor ?? "first"}>
           {renderPage({
             cursor,
+            index,
             isFirst: index === 0,
             isLast: index === cursors.length - 1,
             more: (nextCursor) =>

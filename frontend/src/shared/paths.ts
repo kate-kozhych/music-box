@@ -25,3 +25,7 @@ export function isMbid(value: string): boolean {
 export function albumArgs(albumId: string): { albumId: string } {
   return { albumId: encodeURIComponent(albumId) };
 }
+
+export function diaryEntryPath(entryId: string): string {
+  return `/diary/${encodeURIComponent(entryId)}`;
+}

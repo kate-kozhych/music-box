@@ -8,6 +8,7 @@ import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { AlbumPage } from "@/features/catalog/AlbumPage";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
+import { DiaryEntryPage } from "@/features/diary/DiaryEntryPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
       { path: "albums/:albumId", element: <AlbumPage /> },
       { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
       { path: "reviews/:reviewId", element: <ReviewDetailPage /> },
+      { path: "diary/:entryId", element: <DiaryEntryPage /> },
       { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
       { path: "u/:username", element: <ProfilePage /> },
       { path: "u/:username/:tab", element: <ProfilePage /> },

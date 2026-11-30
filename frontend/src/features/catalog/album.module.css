@@ -121,15 +121,6 @@
   color: var(--color-text-muted);
 }
 
-.future {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
 .histogram {
   margin: 0;
 }

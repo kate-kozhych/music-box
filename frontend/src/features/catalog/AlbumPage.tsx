@@ -18,6 +18,7 @@ import styles from "./album.module.css";
 import { CatalogAttribution } from "./CatalogAttribution";
 import { RatingHistogram } from "./RatingHistogram";
 import { AlbumRatingControl } from "@/features/ratings/AlbumRatingControl";
+import { LogListenButton } from "@/features/diary/LogListenButton";
 
 const countFormat = new Intl.NumberFormat();
 
@@ -128,7 +129,11 @@ function YourActivity({ album }: { album: AlbumDetail }) {
               </dd>
             </div>
           </dl>
-          <p className={styles.future}>Logging listens arrives next.</p>
+          <LogListenButton
+            albumId={album.id}
+            albumTitle={album.title}
+            currentAlbumRating={album.viewer.rating}
+          />
         </>
       )}
     </section>
