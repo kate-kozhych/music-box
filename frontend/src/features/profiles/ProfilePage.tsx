@@ -158,6 +158,9 @@ export function ProfilePage() {
       <ProfileHeader profile={data} />
       <ProfileTabs profile={data} active={active} />
       <div className={styles.panel}>
+        {active !== "followers" && active !== "following" && (
+          <h2 className="visually-hidden">{current.label}</h2>
+        )}
         {active === "followers" || active === "following" ? (
           <FollowList
             key={`${data.username}-${active}`}

@@ -69,6 +69,9 @@ export function AlbumReviewsPage() {
           </Link>
         ))}
       </nav>
+      <h2 className="visually-hidden">
+        {sort === "popular" ? "Most liked reviews" : "Newest reviews"}
+      </h2>
       <AlbumReviewList
         albumId={data.id}
         sort={sort}
