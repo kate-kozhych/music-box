@@ -9,6 +9,8 @@ import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { AlbumPage } from "@/features/catalog/AlbumPage";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
 import { DiaryEntryPage } from "@/features/diary/DiaryEntryPage";
+import { ExplorePage } from "@/features/feed/ExplorePage";
+import { HomeFeedPage } from "@/features/feed/HomeFeedPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
 import { PostDetailPage } from "@/features/posts/PostDetailPage";
@@ -28,10 +30,8 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DiscoverPage /> },
-      {
-        path: "explore",
-        element: pending("Explore", "Recent public reviews and posts from everyone."),
-      },
+      { path: "explore", element: <ExplorePage /> },
+      { path: "feed", element: <HomeFeedPage /> },
       { path: "search", element: <SearchPage /> },
       { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
       { path: "albums/:albumId", element: <AlbumPage /> },
@@ -63,7 +63,6 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          { path: "feed", element: pending("Home feed", "Activity from people you follow.") },
           { path: "diary", element: <MyDiaryRedirect /> },
           {
             path: "albums/:albumId/write",

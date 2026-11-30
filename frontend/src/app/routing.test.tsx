@@ -76,7 +76,7 @@ test("US-043 AC4 catalog outages use the documented message", async () => {
   );
 });
 
-test.each(["/feed", "/notifications", "/settings", "/admin", "/diary"])(
+test.each(["/notifications", "/settings", "/admin", "/diary"])(
   "US-003 AC7 guests opening %s are sent to login with the return URL",
   async (path) => {
     const { router } = renderApp(`${path}?tab=x`);
@@ -181,9 +181,9 @@ test("Admins reach the admin area and see it in their account menu", async () =>
 
 test("a session that could not be restored is not mistaken for a sign-out", () => {
   store.dispatch(restoreUnavailable());
-  const { router } = renderApp("/feed");
+  const { router } = renderApp("/notifications");
 
-  expect(router.state.location.pathname).toBe("/feed");
+  expect(router.state.location.pathname).toBe("/notifications");
   expect(screen.getByRole("alert")).toHaveTextContent("We couldn't restore your session");
 });
 
@@ -241,4 +241,13 @@ test.each([
   ["/u/ann/diary?x=1#top", "/u/ann/diary?x=1#top"],
 ])("return URL %s resolves to %s", (raw, expected) => {
   expect(safeReturnPath(raw)).toBe(expected);
+});
+
+test("US-030 AC9 guests opening the home feed get the explore feed instead", async () => {
+  serve(() => json(200, { items: [], next_cursor: null }));
+  const { router } = renderApp("/feed");
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/explore");
+  });
 });
