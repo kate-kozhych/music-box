@@ -8,15 +8,12 @@ import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { AlbumPage } from "@/features/catalog/AlbumPage";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
-import { DiaryEntryPage } from "@/features/diary/DiaryEntryPage";
 import { ExplorePage } from "@/features/feed/ExplorePage";
 import { HomeFeedPage } from "@/features/feed/HomeFeedPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
-import { PostDetailPage } from "@/features/posts/PostDetailPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
-import { ReviewDetailPage } from "@/features/reviews/ReviewDetailPage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -36,9 +33,27 @@ export const routes: RouteObject[] = [
       { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
       { path: "albums/:albumId", element: <AlbumPage /> },
       { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
-      { path: "reviews/:reviewId", element: <ReviewDetailPage /> },
-      { path: "diary/:entryId", element: <DiaryEntryPage /> },
-      { path: "posts/:postId", element: <PostDetailPage /> },
+      {
+        path: "reviews/:reviewId",
+        lazy: () =>
+          import("@/features/reviews/ReviewDetailPage").then((module) => ({
+            Component: module.ReviewDetailPage,
+          })),
+      },
+      {
+        path: "diary/:entryId",
+        lazy: () =>
+          import("@/features/diary/DiaryEntryPage").then((module) => ({
+            Component: module.DiaryEntryPage,
+          })),
+      },
+      {
+        path: "posts/:postId",
+        lazy: () =>
+          import("@/features/posts/PostDetailPage").then((module) => ({
+            Component: module.PostDetailPage,
+          })),
+      },
       { path: "u/:username", element: <ProfilePage /> },
       { path: "u/:username/:tab", element: <ProfilePage /> },
       {
