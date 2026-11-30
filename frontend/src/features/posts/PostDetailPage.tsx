@@ -97,10 +97,11 @@ export function PostDetailPage() {
   if (isLoading) {
     return <LoadingState label="Loading post" />;
   }
-  if (problemKind(error) === "not_found") {
+  const gone = problemKind(error) === "not_found";
+  if (gone && data === undefined) {
     return <NotFoundPage />;
   }
-  if (error !== undefined || data === undefined) {
+  if ((error !== undefined && !gone) || data === undefined) {
     return (
       <QueryErrorState
         error={error}
@@ -110,12 +111,17 @@ export function PostDetailPage() {
       />
     );
   }
-  const isAuthor = user?.id === data.author.user_id;
+  const isAuthor = !gone && user?.id === data.author.user_id;
   return (
     <div className={styles.detail}>
       <h1 className="visually-hidden" tabIndex={-1} data-page-heading>
         Post by {data.author.display_name}
       </h1>
+      {gone && (
+        <p className={styles.gone} role="alert">
+          This post was removed or hidden. You can still copy anything you typed below.
+        </p>
+      )}
       <PostCard post={data} full headingLevel={2} />
       {isAuthor && (
         <OwnerActions postId={data.id} hidden={data.hidden} username={data.author.username} />

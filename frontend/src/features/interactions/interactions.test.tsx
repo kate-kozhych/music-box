@@ -370,3 +370,26 @@ test("review pages wire likes and comments to the review endpoints", async () =>
   });
   expect(screen.getByLabelText("Add a comment")).toBeInTheDocument();
 });
+
+test("a post that disappears while open keeps the page and the typed comment", async () => {
+  signInAs();
+  let exists = true;
+  route({
+    "/api/v1/posts/post-1": () =>
+      exists ? json(200, post()) : json(404, { code: "not_found", status: 404 }),
+    [`GET ${COMMENTS}`]: () =>
+      exists
+        ? json(200, { items: [], next_cursor: null })
+        : json(404, { code: "not_found", status: 404 }),
+    [`POST ${COMMENTS}`]: () => json(404, { code: "not_found", status: 404 }),
+  });
+  renderApp("/posts/post-1");
+
+  await userEvent.type(await screen.findByLabelText("Add a comment"), "Typed before it vanished");
+  exists = false;
+  await userEvent.click(screen.getByRole("button", { name: "Post comment" }));
+
+  expect(await screen.findByText(/This post was removed or hidden/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Add a comment")).toHaveValue("Typed before it vanished");
+  expect(screen.queryByRole("heading", { name: "Page not found" })).toBeNull();
+});

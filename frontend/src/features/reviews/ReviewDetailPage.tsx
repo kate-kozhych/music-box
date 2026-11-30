@@ -97,10 +97,11 @@ export function ReviewDetailPage() {
   if (isLoading) {
     return <LoadingState label="Loading review" />;
   }
-  if (problemKind(error) === "not_found") {
+  const gone = problemKind(error) === "not_found";
+  if (gone && data === undefined) {
     return <NotFoundPage />;
   }
-  if (error !== undefined || data === undefined) {
+  if ((error !== undefined && !gone) || data === undefined) {
     return (
       <QueryErrorState
         error={error}
@@ -110,12 +111,17 @@ export function ReviewDetailPage() {
       />
     );
   }
-  const isAuthor = user !== null && user.id === data.author.user_id;
+  const isAuthor = !gone && user !== null && user.id === data.author.user_id;
   return (
     <div className={styles.form}>
       <h1 className="visually-hidden" tabIndex={-1} data-page-heading>
         Review of {data.album.title} by {data.author.display_name}
       </h1>
+      {gone && (
+        <p className={styles.gone} role="alert">
+          This review was removed or hidden. You can still copy anything you typed below.
+        </p>
+      )}
       <ReviewCard review={data} full headingLevel={2} />
       {isAuthor && (
         <OwnerActions reviewId={data.id} hidden={data.hidden} albumHref={albumPath(data.album)} />
