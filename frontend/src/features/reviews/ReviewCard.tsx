@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { formatShortDate } from "@/features/catalog/albumFormat";
+import { LikeButton } from "@/features/interactions/LikeButton";
 import { formatRating } from "@/shared/rating";
 import { albumPath, profilePath } from "@/shared/paths";
 import { Avatar } from "@/shared/ui/Avatar";
@@ -20,6 +21,7 @@ export type ReviewCardData = {
   truncated: boolean;
   like_count: number;
   comment_count: number;
+  liked_by_me?: boolean;
   album?: {
     id: string;
     mbid: string;
@@ -98,7 +100,14 @@ export function ReviewCard({
       </p>
       <footer className={styles.footer}>
         <span className={styles.counts}>
-          {plural(review.like_count, "like")} · {plural(review.comment_count, "comment")}
+          <LikeButton
+            target="review"
+            targetId={review.id}
+            liked={review.liked_by_me ?? false}
+            count={review.like_count}
+            label={`${review.author.display_name}'s review`}
+          />
+          <span>{plural(review.comment_count, "comment")}</span>
         </span>
         {!full && (
           <Link to={detail} className={styles.more}>

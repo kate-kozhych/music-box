@@ -29,3 +29,11 @@ export function albumArgs(albumId: string): { albumId: string } {
 export function diaryEntryPath(entryId: string): string {
   return `/diary/${encodeURIComponent(entryId)}`;
 }
+
+export function postPath(postId: string): string {
+  return `/posts/${encodeURIComponent(postId)}`;
+}
+
+export function reviewPath(reviewId: string): string {
+  return `/reviews/${encodeURIComponent(reviewId)}`;
+}

@@ -63,8 +63,10 @@ test("US-022 guests read all reviews, switch sort and load more by cursor", asyn
   const { router } = renderApp("/albums/album-1/reviews");
 
   expect(await screen.findByText("Glitchy and gorgeous")).toBeInTheDocument();
-  expect(screen.getByText("2 likes · 1 comment")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /like/i })).toBeNull();
+  expect(
+    screen.getByRole("link", { name: /2 likes — log in to like Bob's review/ }),
+  ).toHaveAttribute("href", "/login?next=%2Falbums%2Falbum-1%2Freviews");
+  expect(screen.getByText("1 comment")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Show more reviews" }));
   expect(await screen.findByText("Second page")).toBeInTheDocument();
 

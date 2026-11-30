@@ -5,6 +5,7 @@ import { useReviewsDestroyMutation, useReviewsRetrieveQuery } from "@/api/genera
 import { describeProblem, problemKind } from "@/api/problem";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { useAppSelector } from "@/app/store";
+import { CommentsSection } from "@/features/interactions/CommentsSection";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { albumPath } from "@/shared/paths";
@@ -122,6 +123,7 @@ export function ReviewDetailPage() {
       <p className={styles.notice}>
         <Link to={`${albumPath(data.album)}/reviews`}>All reviews of {data.album.title}</Link>
       </p>
+      <CommentsSection target="review" targetId={data.id} count={data.comment_count} />
     </div>
   );
 }
