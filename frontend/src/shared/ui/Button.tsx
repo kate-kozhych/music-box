@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { Link } from "react-router";
 import type { LinkProps } from "react-router";
 
@@ -23,7 +23,7 @@ export function Button({
   disabled,
   children,
   ...rest
-}: CommonProps & ButtonHTMLAttributes<HTMLButtonElement> & { busy?: boolean }) {
+}: CommonProps & ComponentPropsWithRef<"button"> & { busy?: boolean }) {
   return (
     <button
       {...rest}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useDiaryEntriesCreateMutation } from "@/api/generated/coreApi";
@@ -22,6 +22,7 @@ export function LogListenButton({
   currentAlbumRating: number | null;
 }) {
   const [open, setOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const [logged, setLogged] = useState<DiaryEntry | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [create, { isLoading }] = useDiaryEntriesCreateMutation();
@@ -29,6 +30,7 @@ export function LogListenButton({
   return (
     <div className={styles.actions}>
       <Button
+        ref={openerRef}
         variant="secondary"
         onClick={() => {
           setFailure(null);
@@ -48,6 +50,7 @@ export function LogListenButton({
         <Dialog
           title="Log a listen"
           description={albumTitle}
+          returnFocusTo={openerRef}
           onClose={() => {
             setOpen(false);
           }}

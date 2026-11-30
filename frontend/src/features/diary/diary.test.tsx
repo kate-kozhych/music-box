@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { endSession } from "@/api/baseQuery";
@@ -87,6 +87,20 @@ test("US-042 AC4 the log dialog traps focus, closes on Escape and returns focus"
   expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Close" }));
 
   await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(opener).toHaveFocus();
+});
+
+test("focus returns to Log a listen even when the click didn't focus it", async () => {
+  signInAs(ann);
+  route({ "/api/v1/albums/album-1": () => json(200, albumDetail()) });
+  renderApp("/albums/album-1");
+
+  const opener = await screen.findByRole("button", { name: "Log a listen" });
+  (document.activeElement as HTMLElement | null)?.blur();
+  fireEvent.click(opener);
+  fireEvent.keyDown(document, { key: "Escape" });
+
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(opener).toHaveFocus();
 });

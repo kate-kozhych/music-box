@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import {
@@ -28,11 +28,13 @@ import styles from "./diary.module.css";
 
 function EditEntry({ entry }: { entry: DiaryEntry }) {
   const [open, setOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [save, { isLoading }] = useDiaryEntriesPartialUpdateMutation();
   return (
     <>
       <Button
+        ref={openerRef}
         variant="secondary"
         onClick={() => {
           setFailure(null);
@@ -45,6 +47,7 @@ function EditEntry({ entry }: { entry: DiaryEntry }) {
         <Dialog
           title="Edit listen"
           description={entry.album.title}
+          returnFocusTo={openerRef}
           onClose={() => {
             setOpen(false);
           }}

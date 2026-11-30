@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import styles from "./dialog.module.css";
@@ -17,11 +17,13 @@ export function Dialog({
   title,
   description,
   onClose,
+  returnFocusTo,
   children,
 }: {
   title: string;
   description?: ReactNode;
   onClose: () => void;
+  returnFocusTo?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -29,14 +31,18 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const [opener] = useState(() =>
-    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+    document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null,
   );
+  const [returnTarget] = useState(() => returnFocusTo);
 
   useEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
+    const focusBack = returnTarget?.current ?? opener;
     const panel = panelRef.current;
     const host = panel?.parentElement ?? null;
     const siblings = [...document.body.children].filter(
@@ -82,9 +88,9 @@ export function Dialog({
       siblings.forEach((element, index) => {
         element.inert = wasInert[index] ?? false;
       });
-      opener?.focus();
+      focusBack?.focus();
     };
-  }, [opener]);
+  }, [opener, returnTarget]);
 
   return createPortal(
     <div className={styles.backdrop}>
