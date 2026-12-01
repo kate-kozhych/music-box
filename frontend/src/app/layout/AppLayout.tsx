@@ -8,6 +8,10 @@ import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
 import { Wordmark } from "@/shared/ui/Wordmark";
 
+import { unreadLabel } from "@/features/notifications/notificationText";
+import { UnreadBadge } from "@/features/notifications/UnreadBadge";
+import { useUnreadCount } from "@/features/notifications/useUnreadCount";
+
 import { AccountMenu } from "./AccountMenu";
 import styles from "./layout.module.css";
 import { bottomItems, primaryItems } from "./navigation";
@@ -65,6 +69,7 @@ function StatusBanners() {
 
 export function AppLayout() {
   const user = useAppSelector((state) => state.auth.user);
+  const unread = useUnreadCount();
   const mainRef = useFocusOnNavigation();
 
   return (
@@ -83,6 +88,9 @@ export function AppLayout() {
                 <li key={item.to}>
                   <NavLink to={item.to} end={item.end ?? false} className={navClass}>
                     {item.label}
+                    {item.to === "/notifications" && (
+                      <UnreadBadge count={unread} className={styles.navBadge} />
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -129,8 +137,16 @@ export function AppLayout() {
           {bottomItems(user).map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} end={item.end ?? false} className={bottomClass}>
-                <Icon name={item.icon} />
+                <span className={styles.iconWrap}>
+                  <Icon name={item.icon} />
+                  {item.to === "/notifications" && (
+                    <UnreadBadge count={unread} className={styles.iconBadge} label={false} />
+                  )}
+                </span>
                 <span>{item.label}</span>
+                {item.to === "/notifications" && unread !== null && unread > 0 && (
+                  <span className="visually-hidden">, {unreadLabel(unread)}</span>
+                )}
               </NavLink>
             </li>
           ))}

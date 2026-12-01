@@ -305,3 +305,18 @@
     padding: 0 var(--space-2);
   }
 }
+
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.iconBadge {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.75rem;
+}
+
+.navBadge {
+  margin-left: var(--space-2);
+}
