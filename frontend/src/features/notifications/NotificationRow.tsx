@@ -1,33 +1,30 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { useMarkReadApiV1NotificationsNotificationIdReadPostMutation } from "@/api/generated/notificationApi";
 import type { Notification } from "@/api/generated/notificationApi";
-import { describeProblem, problemKind } from "@/api/problem";
 import { formatShortDate } from "@/features/catalog/albumFormat";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { Avatar } from "@/shared/ui/Avatar";
 
 import { actorName, notificationAction, notificationTarget } from "./notificationText";
 import styles from "./notifications.module.css";
+import { useMarkRead } from "./useMarkRead";
 
 export function NotificationRow({ notification }: { notification: Notification }) {
   const online = useOnlineStatus();
-  const [markRead, { isLoading }] = useMarkReadApiV1NotificationsNotificationIdReadPostMutation();
+  const { mark: markRead, markInBackground, isLoading } = useMarkRead();
   const [failure, setFailure] = useState<string | null>(null);
   const href = notificationTarget(notification);
   const name = actorName(notification);
   const action = notificationAction(notification);
   const unread = !notification.read;
 
-  const mark = async (): Promise<boolean> => {
+  const mark = async (): Promise<void> => {
     setFailure(null);
-    const result = await markRead({ notificationId: encodeURIComponent(notification.id) });
-    if (result.error !== undefined && problemKind(result.error) !== "not_found") {
-      setFailure(`Couldn't mark as read: ${describeProblem(result.error).title}.`);
-      return false;
+    const outcome = await markRead(notification.id);
+    if (outcome.ok === false) {
+      setFailure(`Couldn't mark as read: ${outcome.reason}.`);
     }
-    return true;
   };
 
   const summary = (
@@ -54,7 +51,7 @@ export function NotificationRow({ notification }: { notification: Notification }
         {href === null ? (
           <p className={styles.summary}>
             {summary}
-            <span className={styles.unavailable}> (no longer available)</span>
+            <span className={styles.unavailable}> (can&apos;t be opened here)</span>
           </p>
         ) : (
           <Link
@@ -62,7 +59,7 @@ export function NotificationRow({ notification }: { notification: Notification }
             className={styles.summary}
             onClick={() => {
               if (unread) {
-                void mark();
+                void markInBackground(notification.id, `${name} ${action}`);
               }
             }}
           >

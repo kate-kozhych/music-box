@@ -9,11 +9,13 @@ import "@/api/generated/notificationApi";
 import { identityEmptyApi } from "@/api/identityEmptyApi";
 import { notificationEmptyApi } from "@/api/notificationEmptyApi";
 import { authReducer, signedOut } from "@/features/auth/authSlice";
+import { markReadFeedbackReducer } from "@/features/notifications/markReadFeedback";
 
 export function createAppStore() {
   return configureStore({
     reducer: {
       auth: authReducer,
+      markReadFeedback: markReadFeedbackReducer,
       [identityEmptyApi.reducerPath]: identityEmptyApi.reducer,
       [coreEmptyApi.reducerPath]: coreEmptyApi.reducer,
       [notificationEmptyApi.reducerPath]: notificationEmptyApi.reducer,

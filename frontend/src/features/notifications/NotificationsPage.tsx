@@ -6,7 +6,7 @@ import {
 } from "@/api/generated/notificationApi";
 import { describeProblem } from "@/api/problem";
 import { getSessionEpoch } from "@/api/tokenStore";
-import { useAppSelector } from "@/app/store";
+import { useAppDispatch, useAppSelector } from "@/app/store";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { Button } from "@/shared/ui/Button";
@@ -15,6 +15,7 @@ import type { CursorPageProps } from "@/shared/ui/CursorPages";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { EmptyState, QueryErrorState, SkeletonList } from "@/shared/ui/States";
 
+import { markReadFeedbackDismissed } from "./markReadFeedback";
 import { NotificationRow } from "./NotificationRow";
 import { unreadLabel } from "./notificationText";
 import styles from "./notifications.module.css";
@@ -59,6 +60,7 @@ function NotificationsPageOfItems({ page }: { page: CursorPageProps }) {
 
 function MarkAllRead({ unread }: { unread: number | null }) {
   const online = useOnlineStatus();
+  const dispatch = useAppDispatch();
   const [markAll, { isLoading }] = useMarkAllReadApiV1NotificationsReadAllPostMutation();
   const [outcome, setOutcome] = useState<{ tone: "done" | "error"; text: string } | null>(null);
   return (
@@ -73,6 +75,9 @@ function MarkAllRead({ unread }: { unread: number | null }) {
           void markAll().then((result) => {
             if (epoch !== getSessionEpoch()) {
               return;
+            }
+            if (result.error === undefined) {
+              dispatch(markReadFeedbackDismissed());
             }
             setOutcome(
               result.error === undefined

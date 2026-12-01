@@ -15,7 +15,7 @@ function contentPath(
   type: string | null | undefined,
   id: string | null | undefined,
 ): string | null {
-  if (id === null || id === undefined) {
+  if (!id) {
     return null;
   }
   if (type === "post") {
@@ -29,13 +29,18 @@ function contentPath(
 
 export function notificationTarget(notification: Notification): string | null {
   const { target, actor } = notification;
-  if (notification.type === "FOLLOW" || target.type === "user") {
-    return actor.username ? profilePath(actor.username) : null;
+  switch (notification.type) {
+    case "FOLLOW":
+      return target.type === "user" && actor.username ? profilePath(actor.username) : null;
+    case "LIKE":
+      return target.type === "comment"
+        ? contentPath(target.parent_type, target.parent_id)
+        : contentPath(target.type, target.id);
+    case "COMMENT":
+      return target.type === "comment" ? contentPath(target.parent_type, target.parent_id) : null;
+    default:
+      return null;
   }
-  if (target.type === "comment") {
-    return contentPath(target.parent_type, target.parent_id);
-  }
-  return contentPath(target.type, target.id);
 }
 
 function thing(type: string | null | undefined): string {
