@@ -6,6 +6,7 @@ import { describeProblem, problemKind } from "@/api/problem";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { useAppSelector } from "@/app/store";
 import { CommentsSection } from "@/features/interactions/CommentsSection";
+import { ModerationControl } from "@/features/moderation/ModerationControl";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { postPath, profilePath } from "@/shared/paths";
@@ -125,6 +126,14 @@ export function PostDetailPage() {
       <PostCard post={data} full headingLevel={2} />
       {isAuthor && (
         <OwnerActions postId={data.id} hidden={data.hidden} username={data.author.username} />
+      )}
+      {!gone && (
+        <ModerationControl
+          contentType="posts"
+          contentId={data.id}
+          hidden={data.hidden}
+          label={`${data.author.display_name}'s post`}
+        />
       )}
       <CommentsSection target="post" targetId={data.id} count={data.comment_count} />
     </div>

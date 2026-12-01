@@ -10,6 +10,7 @@ import { describeProblem, problemCode, problemKind } from "@/api/problem";
 import { useAppSelector } from "@/app/store";
 import { formatShortDate } from "@/features/catalog/albumFormat";
 import { COMMENT_MAX, codePoints, textProblem } from "@/shared/text";
+import { ModerationControl } from "@/features/moderation/ModerationControl";
 import { HiddenBanner } from "@/features/reviews/ReviewCard";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { profilePath } from "@/shared/paths";
@@ -216,6 +217,12 @@ export function CommentItem({
               Edit<span className="visually-hidden"> your comment</span>
             </Button>
           )}
+          <ModerationControl
+            contentType="comments"
+            contentId={comment.id}
+            hidden={comment.hidden}
+            label={`${author.display_name}'s comment`}
+          />
           {isAuthor && (
             <DeleteControl
               commentId={comment.id}

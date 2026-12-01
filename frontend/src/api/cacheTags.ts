@@ -21,7 +21,16 @@ const LIKE: CoreTag[] = ["likes", "posts", "reviews", "comments", "feed"];
 const DIARY: CoreTag[] = ["diary", "ratings", "catalog", "feed", "profiles"];
 const POST: CoreTag[] = ["posts", "feed", "profiles"];
 const FOLLOW: CoreTag[] = ["social", "profiles", "feed"];
-const MODERATION: CoreTag[] = ["moderation", "reviews", "posts", "comments", "feed", "catalog"];
+const MODERATION: CoreTag[] = [
+  "moderation",
+  "reviews",
+  "posts",
+  "comments",
+  "diary",
+  "feed",
+  "profiles",
+  "catalog",
+];
 
 export const coreInvalidation = {
   albumsRatingUpdate: RATING,
