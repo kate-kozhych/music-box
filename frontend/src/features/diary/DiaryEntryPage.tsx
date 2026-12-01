@@ -162,6 +162,7 @@ export function DiaryEntryPage() {
   if (error !== undefined || data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={error}
         onRetry={() => {
           void refetch();

@@ -73,6 +73,7 @@ function ImportAlbum({ mbid }: { mbid: string }) {
   }
   return (
     <QueryErrorState
+      heading
       error={error}
       onRetry={() => {
         void refetch();

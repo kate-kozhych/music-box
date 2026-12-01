@@ -137,14 +137,22 @@ export function ErrorState({
   title = "Something went wrong",
   description,
   onRetry,
+  heading = false,
 }: {
   title?: string;
   description?: ReactNode;
   onRetry?: (() => void) | undefined;
+  heading?: boolean;
 }) {
   return (
     <div className={`${styles.state} ${styles.panel} ${styles.error}`} role="alert">
-      <p className={styles.title}>{title}</p>
+      {heading ? (
+        <h1 className={styles.title} tabIndex={-1} data-page-heading>
+          {title}
+        </h1>
+      ) : (
+        <p className={styles.title}>{title}</p>
+      )}
       {description !== undefined && <p className={styles.description}>{description}</p>}
       {onRetry !== undefined && (
         <Button variant="secondary" onClick={onRetry}>
@@ -155,13 +163,22 @@ export function ErrorState({
   );
 }
 
-export function QueryErrorState({ error, onRetry }: { error: ApiError; onRetry?: () => void }) {
+export function QueryErrorState({
+  error,
+  onRetry,
+  heading = false,
+}: {
+  error: ApiError;
+  onRetry?: () => void;
+  heading?: boolean;
+}) {
   const { title, description } = describeProblem(error);
   return (
     <ErrorState
       title={title}
       description={description}
       onRetry={isRetryable(error) ? onRetry : undefined}
+      heading={heading}
     />
   );
 }

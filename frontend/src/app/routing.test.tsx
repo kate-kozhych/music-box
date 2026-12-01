@@ -168,6 +168,9 @@ test("P-matrix users without the Admin role get a permission message", async () 
   renderApp("/admin");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("You don't have permission");
+  expect(
+    screen.getByRole("heading", { level: 1, name: "You don't have permission" }),
+  ).toBeInTheDocument();
 });
 
 test("Admins reach the admin area and see it in their account menu", async () => {

@@ -33,6 +33,7 @@ export function AlbumReviewsPage() {
   if (album.error !== undefined || album.data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={album.error}
         onRetry={() => {
           void album.refetch();

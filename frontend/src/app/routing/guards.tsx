@@ -38,6 +38,7 @@ export function RequireAdmin({ children }: { children?: ReactNode }) {
   if (!isAdmin(user)) {
     return (
       <ErrorState
+        heading
         title="You don't have permission"
         description="This area is for administrators."
       />

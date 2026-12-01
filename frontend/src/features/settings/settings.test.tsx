@@ -63,7 +63,8 @@ test("US-005 AC2 an over-long bio is caught before saving", async () => {
   serveAccount();
   renderApp("/settings");
 
-  await userEvent.type(await screen.findByLabelText("Bio"), "x".repeat(301));
+  await userEvent.click(await screen.findByLabelText("Bio"));
+  await userEvent.paste("x".repeat(301));
   await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
   expect(screen.getByLabelText("Bio")).toHaveAccessibleDescription(/Use at most 300 characters/);

@@ -35,8 +35,9 @@
 }
 
 .choice input {
-  width: 1.25rem;
-  height: 1.25rem;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
   accent-color: var(--color-accent);
 }
 
@@ -131,6 +132,7 @@
 }
 
 .entryTitle {
+  position: relative;
   overflow: hidden;
   color: var(--color-text);
   font-weight: var(--weight-semibold);

@@ -105,6 +105,7 @@ export function ReviewDetailPage() {
   if ((error !== undefined && !gone) || data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={error}
         onRetry={() => {
           void refetch();
