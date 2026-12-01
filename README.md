@@ -1,48 +1,120 @@
-# Music Box 
+# Music Box
 
-A music-oriented social network: search albums (MusicBrainz), rate and review them, keep a listening diary, post, follow people, and see it all in a unified feed with in-app notifications. 
+A music-oriented social network: search albums (MusicBrainz), rate and review them, keep a listening diary, post, follow people, and see it all in a unified feed with in-app notifications.
 
 Architecture: three services — **Identity** (FastAPI + PostgreSQL), **Core** (Django/DRF + Celery + MySQL), **Notification** (FastAPI + MongoDB) + an Nginx gateway and a React SPA, connected by RabbitMQ events. Details in [`docs/architecture.md`](docs/architecture.md).
+
+**Status:** backend milestones M1–M5 are implemented: accounts, sessions, avatars, public profiles, follows, catalog/discovery, ratings, reviews, diary, posts, comments, likes, moderation, home/explore feeds and FOLLOW/LIKE/COMMENT notifications with read state and account-erasure tasks. The offline dataset contains 278 real MusicBrainz albums and 110 artists with attribution; no cover images are bundled. Frontend status as of 2026-12-01: the SPA foundation (B-32) is on `main` (PR #5); the account/profile/settings, catalog, rating/review/diary, post/feed/interaction and notification screens (B-33–B-37) are committed on the local branch `feat/frontend-accounts-catalog`, where the gateway image builds and serves the SPA. The admin UI (B-38), the responsive/accessibility pass (B-39) and M7 evaluation remain; performance/propagation p95 targets and the M1 effort checkpoint are not yet established. See [`docs/backend-handoff.md`](docs/backend-handoff.md) for verified scope, operational caveats and frontend integration.
 
 ## Prerequisites
 
 | Tool | Version |
 |---|---|
-| Python | 3.13 (`.python-version`) |
-| Poetry | 2.x |
-| Node.js | 24 LTS (`.nvmrc`) |
-| Docker Engine + Compose v2 | ≥ 24 (from B-02) |
+| Docker Engine/Desktop + Compose v2 | ≥ 24 / ≥ 2.23 |
 | GNU Make | any recent |
+| Python 3 (for `tools/smoke_api.py`) | any ≥ 3.9 |
+| Poetry 2 + Python 3.13, Node 24 | only for local lint/IDE work |
 
-## Getting started
+No cloud account is needed; the catalog runs offline by default.
+
+## Run it
 
 ```bash
-cp .env.example .env     # every variable is commented
-make lock                # first time only: generate poetry.lock / package-lock.json
-make install             # poetry install per project + npm ci
-make lint                # ruff, mypy, import-linter, service isolation, eslint, prettier, tsc
-make test                # pytest per project + jest
+cp .env.example .env         # local demo values; every variable is commented
+docker compose up --build    # or: make up  (detached)
 ```
 
-Run `make help` for every target. `up`, `down`, `reset`, `seed`, `test-e2e`, `load-test` and `similarity` are declared now and print which backlog item enables them.
+When `docker compose ps` shows everything healthy (about 1–2 minutes on first build):
+
+| URL | What |
+|---|---|
+| http://localhost:8080/api/v1/auth/docs | Identity Swagger UI (register, login, refresh, logout, account, avatars, admin) |
+| http://localhost:8080/api/v1/docs | Core Swagger UI (catalog, ratings, reviews, diary, posts, interactions, feeds and moderation) |
+| http://localhost:8080/api/v1/notifications/docs | Notification Swagger UI (inbox, unread count and mark-read) |
+| http://localhost:8080/ | the React SPA, built into the gateway image (unknown paths fall back to `index.html` for client-side routing) |
+
+Demo admin: `admin` / `change-me-Admin-Passw0rd` (from `IDENTITY_ADMIN_*`, created by the `seed` job).
+
+Curl walkthrough: [`docs/api-examples.md`](docs/api-examples.md). Automated walkthrough: `make smoke`.
+
+Stop with `make down`; wipe all data (databases, signing keys) with `make reset`.
+
+## Endpoints in this iteration
+
+| Method | Path (via `:8080`) | Auth | Service |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | guest | Identity |
+| POST | `/api/v1/auth/login` | guest | Identity |
+| POST | `/api/v1/auth/refresh` | refresh cookie + `X-CSRF: 1` | Identity |
+| POST | `/api/v1/auth/logout` | `X-CSRF: 1` (+ bearer) | Identity |
+| GET / PATCH | `/api/v1/account` | user | Identity |
+| PUT / DELETE | `/api/v1/account/avatar` | user | Identity |
+| GET | `/media/avatars/{key}` | guest | Gateway |
+| GET | `/api/v1/admin/users` | admin | Identity |
+| POST | `/api/v1/admin/users/{id}/block`, `/unblock` | admin | Identity |
+| GET | `/api/v1/albums?q=` | guest | Core |
+| GET | `/api/v1/albums/{id}`, `/api/v1/albums/mbid/{mbid}` | guest | Core |
+| GET | `/api/v1/discover/albums` | guest | Core |
+| GET | `/api/v1/users/{username}` | guest | Core |
+| PUT / DELETE | `/api/v1/users/{username}/follow` | user | Core |
+| GET | `/api/v1/users/{username}/followers`, `/following` | guest | Core |
+| GET | `/api/v1/notifications`, `/api/v1/notifications/unread-count` | user | Notification |
+| POST | `/api/v1/notifications/{id}/read`, `/api/v1/notifications/read-all` | user | Notification |
+| GET | `/api/v1/feed` | user | Core |
+| GET | `/api/v1/feed/explore` | guest | Core |
+| GET / POST / PATCH / DELETE | ratings, reviews, diary, posts and comments (see OpenAPI) | guest reads; authenticated owner writes | Core |
+| PUT / DELETE | post/review/comment likes (see OpenAPI) | user | Core |
+| POST / GET | content moderation and audit logs (see OpenAPI) | admin | Core |
+| POST / DELETE | `/api/v1/account/password`, `/api/v1/account` | user | Identity |
+| GET | `/health/live`, `/health/ready` | internal | all services |
+
+## Tests
+
+```bash
+make test-docker     # Identity, Core and Notification API/integration suites
+make test-notification # Notification API, consumers, broker recovery and readiness checks
+make test-common     # shared library unit tests (needs Poetry locally)
+make test-fe         # SPA unit and component tests (needs Node locally)
+make lint-fe         # ESLint, Prettier check and TypeScript for the SPA
+(cd frontend && npm run build && npm run build-storybook)  # production bundle and static Storybook
+make contracts-check # committed OpenAPI documents match the code
+make smoke           # gateway flow, including catalog, avatars, content, feeds, notifications/read state and account erasure
+```
+
+Service tests use dedicated test databases on the real engines (NFR-023) and never touch the demo data.
 
 ## Repository layout
 
 ```
-packages/musicbox-common/   shared library (auth, events, errors, pagination, logging) — B-46
-services/identity/          accounts, sessions, avatars, administration (vertical slices)
-services/core/              Django project; 12 apps under innotter_core/apps/
-services/notification/      inbox consumer, notification rules, user snapshots
-frontend/                   React 19 + TypeScript + Vite SPA, Jest, Storybook
-gateway/                    Nginx config + SPA image
-contracts/                  event JSON Schemas
-e2e/  load/  tools/         Playwright, k6, helper scripts
-docs/                       requirements, architecture, ADRs, diagrams, backlog
+packages/musicbox-common/   shared library: auth (JWT verify, Redis auth state, RBAC), events, errors, pagination, logging
+services/identity/          FastAPI; vertical slices accounts, sessions, avatars, administration; Alembic migrations
+services/core/              Django/DRF; apps platform, users (projection), catalog, social (follows), profiles, …
+services/notification/      FastAPI; event consumers, user snapshots, FOLLOW/LIKE/COMMENT notifications, read state and cleanup
+gateway/                    Nginx routing, security headers, multi-stage build that compiles and serves the SPA
+frontend/                   React 19 + TypeScript + Vite SPA; generated RTK Query clients, session handling, screens, Storybook
+contracts/                  OpenAPI documents (tools/export_openapi.py) and event JSON Schemas (contracts/events/)
+e2e/  load/                 Playwright and k6 placeholders (B-41/B-42, not implemented yet)
+tools/                      smoke test, contract export, fixture recording, coverage and isolation checks
+docs/                       requirements, architecture, ADRs, diagrams, backlog, API examples
 ```
 
-Each Python project has its own `pyproject.toml` (Poetry 2) so every container gets only its own dependencies; `innotter-common` is a path dependency. Ruff settings are shared from the root `ruff.toml`; module boundaries are declared per service in `.importlinter`.
+Each Python project has its own `pyproject.toml` (Poetry 2), so every image gets only its own dependencies; `musicbox-common` is a path dependency. Ruff settings are shared from the root `ruff.toml`; module boundaries are declared per service in `.importlinter`.
 
 ## Configuration
 
-All settings come from one root `.env`, prefixed per service: `IDENTITY_*`, `CORE_*`, `NOTIF_*`, `GW_*`. `.env` is git-ignored; `.env.example` holds local demo defaults. The music catalog runs **offline** by default (`CORE_CATALOG_MODE=offline`).
+All settings come from one root `.env`, prefixed per service: `IDENTITY_*`, `CORE_*`, `NOTIF_*`, `GW_*`, plus `BROKER_*`. `.env` is git-ignored; `.env.example` holds local demo defaults. Services validate their settings at start-up and exit with the name of any missing variable. JWT signing keys are generated by Identity into a Docker volume on first start.
 
+Development mode (autoreload, source mounts, database ports on the host — Postgres 5433, MySQL 3307, Mongo 27018, Redis 6380, RabbitMQ UI 15672):
+
+```bash
+make up-dev
+```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `required variable ... is missing` from Compose | Re-create `.env` from `.env.example` (new variables were added) |
+| `seed` exits with code 2 | `IDENTITY_ADMIN_EMAIL` must be a real-looking address (not `*.local`) and the password must meet the policy |
+| A new user's profile is 404 in Core for a moment | The projection is filled by an event; it normally arrives in < 1 s. Check `docker compose logs core-consumer` |
+| Port 8080 in use | Set `GW_HTTP_PORT` in `.env` |

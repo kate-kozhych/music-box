@@ -1,0 +1,80 @@
+%% Musicbox 2.0 — local Docker Compose deployment (default profile = prod targets)
+%% Revised 2026-12-01 to match compose.yaml: split migrate/seed jobs, rabbitmq 4.1, identity-avatars volume, RabbitMQ UI only via compose.dev.yaml. Mailpit stays a planned (Could) container and is not in compose.yaml.
+flowchart TB
+    subgraph host["Developer machine — Docker Engine / Desktop"]
+        port8080(["localhost:8080"])
+        port15672(["localhost:15672<br/>(compose.dev.yaml only)"])
+        port8025(["localhost:8025<br/>(planned, not in compose)"])
+
+        subgraph edge["network: edge"]
+            gateway["gateway<br/>nginx + built SPA"]
+        end
+
+        subgraph apps["network: edge + backend"]
+            identity["identity<br/>gunicorn + uvicorn workers"]
+            coreapi["core-api<br/>gunicorn (Django WSGI)"]
+            notification["notification<br/>uvicorn + consumer"]
+            coreworker["core-worker<br/>celery worker -B"]
+        end
+
+        subgraph backend["network: backend (internal: true)"]
+            coreconsumer["core-consumer<br/>manage.py consume_events"]
+            postgres[("postgres:17")]
+            mysql[("mysql:8.4")]
+            mongo[("mongo:8.0")]
+            redis[("redis:7.4")]
+            rabbitmq{{"rabbitmq:4.1-management"}}
+            mailpit["mailpit<br/>(planned Could, not in compose)"]
+        end
+
+        subgraph jobs["one-off jobs"]
+            migrate["migrate-identity + migrate-core<br/>alembic upgrade / django migrate"]
+            seed["seed + seed-catalog<br/>bootstrap admin, offline catalog fixtures<br/>(demo users: B-40, pending)"]
+        end
+
+        subgraph vols["named volumes"]
+            v_pg[/"pg-data"/]
+            v_my[/"mysql-data"/]
+            v_mg[/"mongo-data"/]
+            v_rd[/"redis-data"/]
+            v_mq[/"rabbit-data"/]
+            v_keys[/"identity-keys"/]
+            v_av[/"identity-avatars"/]
+        end
+    end
+
+    port8080 --> gateway
+    port15672 -.-> rabbitmq
+    port8025 -.-> mailpit
+    gateway --> identity
+    gateway --> coreapi
+    gateway --> notification
+    gateway -->|"read-only /media/avatars"| v_av
+
+    identity --> postgres
+    identity --> redis
+    identity --> rabbitmq
+    identity --> v_keys
+    identity --> v_av
+    coreapi --> mysql
+    coreapi --> redis
+    coreworker --> mysql
+    coreworker --> redis
+    coreworker --> rabbitmq
+    coreconsumer --> mysql
+    coreconsumer --> rabbitmq
+    notification --> mongo
+    notification --> redis
+    notification --> rabbitmq
+    notification -.-> mailpit
+
+    postgres --- v_pg
+    mysql --- v_my
+    mongo --- v_mg
+    redis --- v_rd
+    rabbitmq --- v_mq
+
+    migrate -->|"before apps start"| postgres
+    migrate --> mysql
+    seed -->|"after migrate"| identity
+    seed --> mysql

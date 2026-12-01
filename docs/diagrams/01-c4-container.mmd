@@ -1,0 +1,61 @@
+%% Musicbox 2.0 — C4 level 2 (container) diagram
+%% Source of truth for docs/architecture.md §2. Edit here, then copy into the docs.
+flowchart TB
+    guest(["Guest / User / Admin<br/>[Person, web browser]"])
+    mb[("MusicBrainz API<br/>[External system]<br/>music metadata, 1 req/s")]
+    caa[("Cover Art Archive<br/>[External system]<br/>album artwork URLs")]
+
+    subgraph sys["Musicbox 2.0 — one Docker Compose project"]
+        direction TB
+        gw["Gateway<br/>[Container: Nginx]<br/>SPA hosting, /api routing,<br/>/media, security headers, request ID"]
+        spa["Web SPA<br/>[Container: React + TypeScript, built by Vite,<br/>served by the gateway]"]
+
+        subgraph idb["Identity Service boundary"]
+            id["Identity API<br/>[Container: FastAPI]<br/>accounts, sessions, avatars,<br/>user administration, JWKS, outbox relay"]
+            pg[("Identity DB<br/>[PostgreSQL 17]")]
+        end
+
+        subgraph coreb["Musicbox Core Service boundary"]
+            capi["Core API<br/>[Container: Django + DRF]<br/>catalog, ratings, reviews, diary,<br/>posts, interactions, follows, feed, moderation"]
+            cwk["Core worker<br/>[Container: Celery worker + beat]<br/>outbox relay, catalog refresh,<br/>stats rebuild, deletion cleanup"]
+            ccon["Core consumer<br/>[Container: Django command]<br/>handles identity.user.* events"]
+            my[("Core DB<br/>[MySQL 8.4]")]
+        end
+
+        subgraph ntb["Notification Service boundary"]
+            nt["Notification API + consumer<br/>[Container: FastAPI + aio-pika]<br/>in-app notifications"]
+            mg[("Notification DB<br/>[MongoDB 8]")]
+        end
+
+        redis[("Redis<br/>[Container]<br/>db0 auth state · db1 Celery broker<br/>db2 cache + MB limiter · db3 login throttle")]
+        mq{{"RabbitMQ<br/>[Container]<br/>exchange musicbox.events"}}
+    end
+
+    guest -->|"HTTP :8080"| gw
+    gw -->|"static files"| spa
+    gw -->|"/api/v1/auth, /account, /admin/users"| id
+    gw -->|"/api/v1/notifications"| nt
+    gw -->|"other /api/v1/*"| capi
+
+    id --> pg
+    capi --> my
+    cwk --> my
+    ccon --> my
+    nt --> mg
+
+    id -->|"writes auth:*"| redis
+    capi -->|"reads auth:*, cache, limiter"| redis
+    nt -->|"reads auth:*"| redis
+    cwk -->|"broker, limiter"| redis
+
+    id -->|"publishes identity.user.*"| mq
+    cwk -->|"publishes core.*"| mq
+    mq -->|"identity.user.*"| ccon
+    mq -->|"identity.user.*, core.*"| nt
+
+    capi -.->|"JWKS, cached"| id
+    nt -.->|"JWKS, cached"| id
+
+    capi -->|"search / lookup, rate-limited"| mb
+    cwk -->|"lazy refresh, rate-limited"| mb
+    guest -->|"loads images"| caa

@@ -1,0 +1,227 @@
+%% Musicbox 2.0 — Musicbox Core Service database (MySQL 8.4, InnoDB, utf8mb4)
+%% UUIDs stored as BINARY(16). OUTBOX_EVENT / INBOX_EVENT / MODERATION_ACTION have no FK lines on purpose.
+erDiagram
+    USER_PROFILE ||--o{ FOLLOW : "follower"
+    USER_PROFILE ||--o{ FOLLOW : "followee"
+    USER_PROFILE ||--o{ RATING : "rates"
+    USER_PROFILE ||--o{ REVIEW : "writes"
+    USER_PROFILE ||--o{ DIARY_ENTRY : "logs"
+    USER_PROFILE ||--o{ POST : "publishes"
+    USER_PROFILE |o--o{ COMMENT : "writes (SET NULL on delete)"
+    USER_PROFILE ||--o{ FAVOURITE_ALBUM : "pins"
+    USER_PROFILE ||--o{ FAVOURITE_ARTIST : "pins"
+    USER_PROFILE ||--o{ ACTIVITY : "actor"
+
+    ALBUM ||--|{ ALBUM_ARTIST : "credited to"
+    ARTIST ||--o{ ALBUM_ARTIST : "appears on"
+    ALBUM ||--o{ ALBUM_GENRE : "tagged"
+    GENRE ||--o{ ALBUM_GENRE : "classifies"
+    ALBUM ||--|| ALBUM_RATING_STATS : "aggregated in"
+    ALBUM ||--o{ RATING : "rated"
+    ALBUM ||--o{ REVIEW : "reviewed"
+    ALBUM ||--o{ DIARY_ENTRY : "logged"
+    ALBUM |o--o{ POST : "attached to"
+    ALBUM ||--o{ FAVOURITE_ALBUM : "favourite"
+    ARTIST ||--o{ FAVOURITE_ARTIST : "favourite"
+
+    POST ||--o{ COMMENT : "has"
+    REVIEW ||--o{ COMMENT : "has"
+    COMMENT |o--o{ COMMENT : "reply (one level)"
+    POST ||--o{ POST_LIKE : "liked"
+    REVIEW ||--o{ REVIEW_LIKE : "liked"
+    COMMENT ||--o{ COMMENT_LIKE : "liked"
+    USER_PROFILE ||--o{ POST_LIKE : "likes"
+    USER_PROFILE ||--o{ REVIEW_LIKE : "likes"
+    USER_PROFILE ||--o{ COMMENT_LIKE : "likes"
+
+    POST |o--o| ACTIVITY : "source"
+    REVIEW |o--o| ACTIVITY : "source"
+    RATING |o--o| ACTIVITY : "source"
+    DIARY_ENTRY |o--o| ACTIVITY : "source"
+
+    USER_PROFILE {
+        uuid user_id PK "= Identity account id"
+        varchar username UK
+        varchar display_name
+        varchar bio
+        varchar avatar_url
+        enum status "active | blocked | deleted"
+        int profile_version
+        datetime status_changed_at
+        datetime updated_at
+    }
+    DELETED_USER {
+        uuid user_id PK "no FK to erased profile"
+        datetime deleted_at
+        datetime erased_at "null until cleanup completes"
+    }
+    ARTIST {
+        uuid id PK
+        char mbid UK
+        varchar name
+        varchar sort_name
+        varchar type
+        char country
+        varchar disambiguation
+        datetime fetched_at
+        datetime discography_fetched_at
+    }
+    ALBUM {
+        uuid id PK
+        char mbid UK "MusicBrainz release group"
+        varchar title
+        enum primary_type "ALBUM | EP"
+        json secondary_types
+        date first_release_date
+        enum date_precision "YEAR | MONTH | DAY"
+        varchar artist_credit "display string"
+        varchar cover_url_250
+        varchar cover_url_500
+        text search_text "FULLTEXT ngram"
+        datetime fetched_at "null = stub from discography browse"
+    }
+    ALBUM_ARTIST {
+        uuid album_id PK
+        smallint position PK
+        uuid artist_id FK
+        varchar join_phrase
+    }
+    GENRE {
+        uuid id PK
+        char mbid UK
+        varchar name UK
+        varchar slug UK
+    }
+    ALBUM_GENRE {
+        uuid album_id PK
+        uuid genre_id PK
+        int votes
+    }
+    ALBUM_RATING_STATS {
+        uuid album_id PK
+        int rating_count
+        int rating_sum "sum of 1-10 values"
+        int b01_to_b10 "10 bucket columns"
+    }
+    RATING {
+        uuid id PK
+        uuid user_id FK "UK with album_id"
+        uuid album_id FK
+        tinyint value "1-10 = 0.5-5.0 stars"
+        datetime created_at
+        datetime updated_at
+    }
+    REVIEW {
+        uuid id PK
+        uuid user_id FK "UK with album_id"
+        uuid album_id FK
+        text body "1-5000"
+        int like_count
+        int comment_count
+        datetime hidden_at
+        varchar hidden_reason
+        datetime created_at
+        datetime edited_at
+    }
+    DIARY_ENTRY {
+        uuid id PK
+        uuid user_id FK
+        uuid album_id FK
+        date listened_on "1900-01-01 .. today+1"
+        tinyint rating_value "snapshot, nullable"
+        varchar note "0-1000"
+        enum visibility "public | private"
+        datetime hidden_at
+        varchar hidden_reason
+        datetime created_at
+        datetime updated_at
+    }
+    POST {
+        uuid id PK
+        uuid user_id FK
+        uuid album_id FK "nullable"
+        varchar body "1-500"
+        int like_count
+        int comment_count
+        datetime hidden_at
+        varchar hidden_reason
+        datetime created_at
+        datetime edited_at
+    }
+    COMMENT {
+        uuid id PK
+        uuid author_id FK "nullable after account deletion"
+        uuid post_id FK "exactly one of post_id / review_id"
+        uuid review_id FK
+        uuid parent_id FK "top-level comment or null"
+        varchar body "1-1000"
+        int like_count
+        datetime deleted_at "placeholder when replies exist"
+        datetime hidden_at
+        varchar hidden_reason
+        datetime created_at
+        datetime edited_at
+    }
+    POST_LIKE {
+        uuid user_id PK
+        uuid post_id PK
+        datetime created_at
+    }
+    REVIEW_LIKE {
+        uuid user_id PK
+        uuid review_id PK
+        datetime created_at
+    }
+    COMMENT_LIKE {
+        uuid user_id PK
+        uuid comment_id PK
+        datetime created_at
+    }
+    FOLLOW {
+        uuid follower_id PK
+        uuid followee_id PK "CHECK follower != followee"
+        datetime created_at
+    }
+    FAVOURITE_ALBUM {
+        uuid user_id PK
+        tinyint position PK "1-4"
+        uuid album_id FK "UK with user_id"
+    }
+    FAVOURITE_ARTIST {
+        uuid user_id PK
+        tinyint position PK "1-4"
+        uuid artist_id FK "UK with user_id"
+    }
+    ACTIVITY {
+        uuid id PK
+        uuid actor_id FK
+        enum verb "POST | REVIEW | RATING | DIARY"
+        uuid album_id FK "nullable"
+        uuid post_id FK "exactly one source FK"
+        uuid review_id FK
+        uuid rating_id FK
+        uuid diary_entry_id FK
+        boolean is_visible
+        datetime created_at
+    }
+    MODERATION_ACTION {
+        uuid id PK
+        uuid admin_id "Identity account id"
+        enum target_type "post | review | comment | diary_entry"
+        uuid target_id
+        enum action "hide | restore"
+        varchar reason
+        datetime created_at
+    }
+    OUTBOX_EVENT {
+        uuid event_id PK
+        varchar type
+        json payload
+        datetime occurred_at
+        datetime published_at
+    }
+    INBOX_EVENT {
+        uuid event_id PK
+        varchar type
+        datetime processed_at
+    }

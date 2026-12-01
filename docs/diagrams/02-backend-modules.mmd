@@ -1,0 +1,78 @@
+%% Musicbox 2.0 — backend services and internal modules
+%% Solid arrows = allowed compile-time dependency (import). Dashed arrows = asynchronous events.
+flowchart LR
+    subgraph common["packages/musicbox-common (library, no business rules)"]
+        c_auth["auth<br/>JWKS client, token verify,<br/>Redis auth-state check, permissions"]
+        c_events["events<br/>envelope, payload models"]
+        c_err["errors<br/>RFC 9457 problem details"]
+        c_page["pagination<br/>cursor codec"]
+        c_log["logging<br/>JSON, request ID"]
+    end
+
+    subgraph identity["Identity Service — vertical slices"]
+        i_kernel["kernel<br/>unit of work, clock, ids, outbox"]
+        i_acc["accounts<br/>register, profile, password, delete"]
+        i_ses["sessions<br/>login, refresh families, logout, JWKS"]
+        i_av["avatars<br/>storage port: local / S3"]
+        i_adm["administration<br/>list, block, bootstrap<br/>(role change deferred)"]
+        i_acc --> i_kernel
+        i_ses --> i_kernel
+        i_ses --> i_acc
+        i_av --> i_acc
+        i_adm --> i_acc
+        i_adm --> i_ses
+    end
+
+    subgraph core["Musicbox Core Service — Django apps"]
+        k_plat["platform<br/>auth adapter, RBAC, outbox/inbox,<br/>domain-event dispatcher"]
+        k_users["users<br/>user projection"]
+        k_cat["catalog<br/>albums, artists, genres,<br/>MetadataProvider port"]
+        k_soc["social<br/>follows"]
+        k_rat["ratings<br/>ratings, album stats"]
+        k_rev["reviews"]
+        k_dia["diary"]
+        k_post["posts"]
+        k_int["interactions<br/>likes, comments"]
+        k_prof["profiles<br/>public profile, favourites"]
+        k_feed["feed<br/>activity, home/explore"]
+        k_mod["moderation<br/>hide/restore, log"]
+        k_users --> k_plat
+        k_cat --> k_plat
+        k_soc --> k_users
+        k_rat --> k_users
+        k_rat --> k_cat
+        k_rev --> k_rat
+        k_dia --> k_rat
+        k_post --> k_users
+        k_post --> k_cat
+        k_int --> k_post
+        k_int --> k_rev
+        k_prof --> k_soc
+        k_prof --> k_rev
+        k_prof --> k_dia
+        k_prof --> k_post
+        k_feed --> k_soc
+        k_feed --> k_int
+        k_feed --> k_dia
+        k_mod --> k_int
+        k_mod --> k_dia
+    end
+
+    subgraph notif["Notification Service"]
+        n_inbox["inbox<br/>consumer, handler registry, dedupe"]
+        n_rules["notifications<br/>recipient rules, repository"]
+        n_snap["snapshots<br/>user snapshot projection"]
+        n_api["api<br/>list, unread count, mark read"]
+        n_inbox --> n_rules
+        n_inbox --> n_snap
+        n_api --> n_rules
+        n_api --> n_snap
+    end
+
+    identity --> common
+    core --> common
+    notif --> common
+
+    i_kernel -.->|"identity.user.*"| k_users
+    i_kernel -.->|"identity.user.*"| n_snap
+    k_plat -.->|"core.follow / like / comment / content"| n_inbox

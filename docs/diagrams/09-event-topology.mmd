@@ -1,0 +1,22 @@
+%% Musicbox 2.0 — RabbitMQ topology (quorum queues, delivery limit 5, dead-lettering)
+flowchart LR
+    idp["Identity<br/>outbox relay"] -->|"identity.user.registered.v1<br/>identity.user.profile_updated.v1<br/>identity.user.status_changed.v1<br/>identity.user.deleted.v1"| ex
+    corep["Core worker<br/>outbox relay"] -->|"core.follow.created.v1<br/>core.like.created.v1<br/>core.comment.created.v1<br/>core.content.removed.v1<br/>core.content.restored.v1"| ex
+
+    ex{{"musicbox.events<br/>topic exchange"}}
+    dlx{{"musicbox.dlx<br/>topic exchange"}}
+
+    ex -->|"identity.user.#"| q1["core.identity-events<br/>(quorum)"]
+    ex -->|"identity.user.#"| q2["notif.identity-events<br/>(quorum)"]
+    ex -->|"core.follow.#, core.like.#,<br/>core.comment.#, core.content.#"| q3["notif.core-events<br/>(quorum)"]
+
+    q1 --> c1["Core consumer"]
+    q2 --> c2["Notification consumer"]
+    q3 --> c2
+
+    q1 -.->|"after 5 deliveries"| dlx
+    q2 -.->|"after 5 deliveries"| dlx
+    q3 -.->|"after 5 deliveries"| dlx
+    dlx --> d1["core.identity-events.dlq"]
+    dlx --> d2["notif.identity-events.dlq"]
+    dlx --> d3["notif.core-events.dlq"]

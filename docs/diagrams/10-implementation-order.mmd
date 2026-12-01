@@ -1,0 +1,48 @@
+%% Musicbox 2.0 — implementation order and dependencies (backlog IDs)
+flowchart TB
+    b00["B-00 reuse authorization gate<br/>(parallel)"]
+    b01["B-01 monorepo + tooling"] --> b02["B-02 Compose + datastores"]
+    b01 --> b03["B-03 CI + migrations"]
+    b01 --> b46["B-46 musicbox-common"]
+    b02 --> b47["B-47 gateway"]
+    b46 --> b04["B-04 service shells: settings, errors, logging"]
+    b04 --> b05["B-05 Identity accounts"]
+    b05 --> b06["B-06 Identity sessions + JWKS + auth state"]
+    b06 --> b07["B-07 RBAC + permission harness"]
+    b04 --> b48["B-48 outbox / inbox / topology"]
+    b48 --> b49["B-49 user projections"]
+    b06 --> b49
+    b49 --> b11["B-11 follows"]
+    b11 --> b51["B-51 Notification service: FOLLOW"]
+    b51 --> chk{{"End-of-M1 checkpoint<br/>vertical slice timed"}}
+    b07 --> b08["B-08 bootstrap admin"]
+    b07 --> b09["B-09 accounts/profile endpoints"]
+    b09 --> b10["B-10 avatars"]
+
+    chk --> b12["B-12 catalog model"] --> b13["B-13 MusicBrainz adapter"]
+    b12 --> b14["B-14 offline fixtures"]
+    b13 --> b15["B-15 album search"]
+    b14 --> b15
+    b15 --> b16["B-16 album page + import"]
+    b16 --> b19["B-19 ratings"] --> b20["B-20 reviews"]
+    b19 --> b21["B-21 diary"]
+    chk --> b23["B-23 posts"]
+    b20 --> b25["B-25 comments"]
+    b23 --> b25
+    b25 --> b24["B-24 likes"]
+    b24 --> b29["B-29/B-30 notification rules + API"]
+    b25 --> b29
+    b20 --> b27["B-27 feed"]
+    b21 --> b27
+    b23 --> b27
+    b24 --> b27
+    b27 --> b28["B-28 explore feed"]
+    b27 --> b26["B-26 moderation + blocks"]
+
+    b06 --> b32["B-32 frontend skeleton (starts after M1)"]
+    b32 --> fe["B-33..B-39 screens per backend milestone"]
+    b27 --> b40["B-40 seed + D-1 generator"]
+    b40 --> b42["B-42 load tests"]
+    fe --> b41["B-41 E2E"]
+    b41 --> b45["B-45 docs + clean-machine check"]
+    b53["B-53 similarity check<br/>(every milestone)"]
