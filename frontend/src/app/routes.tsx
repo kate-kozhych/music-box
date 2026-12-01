@@ -11,9 +11,7 @@ import { DiscoverPage } from "@/features/catalog/DiscoverPage";
 import { ExplorePage } from "@/features/feed/ExplorePage";
 import { HomeFeedPage } from "@/features/feed/HomeFeedPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
-import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
-import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
 import { LoadingState } from "@/shared/ui/States";
 
 export const routes: RouteObject[] = [
@@ -25,10 +23,22 @@ export const routes: RouteObject[] = [
       { index: true, element: <DiscoverPage /> },
       { path: "explore", element: <ExplorePage /> },
       { path: "feed", element: <HomeFeedPage /> },
-      { path: "search", element: <SearchPage /> },
+      {
+        path: "search",
+        lazy: () =>
+          import("@/features/catalog/SearchPage").then((module) => ({
+            Component: module.SearchPage,
+          })),
+      },
       { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
       { path: "albums/:albumId", element: <AlbumPage /> },
-      { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
+      {
+        path: "albums/:albumId/reviews",
+        lazy: () =>
+          import("@/features/reviews/AlbumReviewsPage").then((module) => ({
+            Component: module.AlbumReviewsPage,
+          })),
+      },
       {
         path: "reviews/:reviewId",
         lazy: () =>

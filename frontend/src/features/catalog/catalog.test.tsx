@@ -127,7 +127,7 @@ test("US-016 typing is debounced into one URL-driven search", async () => {
   serve((call) => json(200, searchPage(call.query.get("q") ?? "", [searchItem(1)])));
   const { router } = renderApp("/search");
 
-  await userEvent.type(screen.getByLabelText("Album or artist"), "burial");
+  await userEvent.type(await screen.findByLabelText("Album or artist"), "burial");
 
   expect(await screen.findByRole("link", { name: /Album 1/ })).toBeInTheDocument();
   expect(new URLSearchParams(router.state.location.search).get("q")).toBe("burial");
@@ -189,11 +189,11 @@ test("US-016 pages come from the URL and keep the query", async () => {
 test.each([
   ["a", "Type at least 2 characters."],
   ["x".repeat(101), "Use at most 100 characters."],
-])("US-016 AC5 the query %# is checked before any request", (query, message) => {
+])("US-016 AC5 the query %# is checked before any request", async (query, message) => {
   serve(() => json(500));
   renderApp(`/search?q=${query}`);
 
-  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(await screen.findByText(message)).toBeInTheDocument();
   expect(screen.getByLabelText("Album or artist")).toHaveAttribute("aria-invalid", "true");
   expect(callsTo("/api/v1/albums")).toHaveLength(0);
 });
