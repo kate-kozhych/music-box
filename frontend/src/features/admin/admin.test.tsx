@@ -184,8 +184,8 @@ test("US-039 AC1 blocking needs a reason, sends it and refreshes the list", asyn
   expect(JSON.parse(callsTo(`${USERS}/id-bob/block`)[0]?.body ?? "{}")).toEqual({
     reason: "Spam accounts",
   });
-  expect(screen.getByText("Blocked @bob. Their sessions were ended.")).toBeInTheDocument();
-  expect(await screen.findByRole("button", { name: "Unblock @bob" })).toHaveFocus();
+  expect(screen.getByText("Blocked @bob. Their sessions were ended.")).toHaveFocus();
+  expect(await screen.findByRole("button", { name: "Unblock @bob" })).toBeEnabled();
   expect(
     within(screen.getByRole("list", { name: "Users" })).getByText("Blocked"),
   ).toBeInTheDocument();
@@ -357,4 +357,154 @@ test("admin data from one session is never shown to the next one", async () => {
   });
   expect(await screen.findByRole("alert")).toHaveTextContent(/permission/i);
   expect(screen.queryByText("SECRET")).toBeNull();
+});
+
+function delayed() {
+  let release: (response: Response) => void = () => {};
+  const promise = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release: (response: Response) => release(response) };
+}
+
+test("pending page requests keep old rows visibly stale with actions disabled", async () => {
+  signInAs(admin);
+  const pending = delayed();
+  route({
+    [USERS]: (call) =>
+      call.query.get("page") === "2" ? pending.promise : page([account("first")], 21),
+  });
+  const { router } = renderApp("/admin/users");
+
+  expect(await screen.findByRole("button", { name: "Block @first" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("link", { name: /Next/ }));
+
+  expect(await screen.findByText(/Loading results for these filters/)).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Users" })).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByRole("button", { name: "Block @first" })).toBeDisabled();
+  expect(router.state.location.search).toBe("?page=2");
+
+  await act(async () => {
+    pending.release(page([account("second")], 21, 2));
+    await Promise.resolve();
+  });
+  expect(await screen.findByRole("button", { name: "Block @second" })).toBeEnabled();
+  expect(screen.queryByText("FIRST")).toBeNull();
+  expect(screen.getByRole("list", { name: "Users" })).not.toHaveAttribute("aria-busy");
+});
+
+test("back and forward show each URL's own results, never another page's actions", async () => {
+  signInAs(admin);
+  let slowFilter = delayed();
+  route({
+    [USERS]: (call) =>
+      call.query.get("status") === "blocked" ? slowFilter.promise : page([account("active1")], 1),
+  });
+  const { router } = renderApp("/admin/users");
+  await screen.findByRole("button", { name: "Block @active1" });
+
+  await act(async () => {
+    await router.navigate("/admin/users?status=blocked");
+  });
+  expect(screen.getByRole("button", { name: "Block @active1" })).toBeDisabled();
+  await act(async () => {
+    slowFilter.release(page([account("gone", { status: "blocked" })], 1));
+    await Promise.resolve();
+  });
+  expect(await screen.findByRole("button", { name: "Unblock @gone" })).toBeEnabled();
+
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(await screen.findByRole("button", { name: "Block @active1" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Unblock @gone" })).toBeNull();
+
+  slowFilter = delayed();
+  await act(async () => {
+    await router.navigate(1);
+  });
+  expect(router.state.location.search).toBe("?status=blocked");
+  expect(await screen.findByRole("button", { name: "Unblock @gone" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Block @active1" })).toBeNull();
+});
+
+test.each([
+  ["an active filter", "?status=active", "active", "Block", "block"],
+  ["a blocked filter", "?status=blocked", "blocked", "Unblock", "unblock"],
+])(
+  "acting from %s keeps the feedback and focus when the row leaves the list",
+  async (_label, search, status, verb, path) => {
+    signInAs(admin);
+    let acted = false;
+    route({
+      [USERS]: () =>
+        acted
+          ? page([account("other", { status })])
+          : page([account("bob", { status }), account("other", { status })]),
+      [`POST ${USERS}/id-bob/${path}`]: () => {
+        acted = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp(`/admin/users${search}`);
+
+    await userEvent.click(await screen.findByRole("button", { name: `${verb} @bob` }));
+    const dialog = screen.getByRole("dialog");
+    const reason = within(dialog).queryByLabelText("Reason");
+    if (reason !== null) {
+      await userEvent.type(reason, "Spam");
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: verb }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: `${verb} @bob` })).toBeNull();
+    });
+    const notice = screen.getByText(new RegExp(`^${verb}ed @bob\\.`));
+    expect(notice).toHaveFocus();
+    expect(screen.getByRole("button", { name: `${verb} @other` })).toBeInTheDocument();
+  },
+);
+
+test("feedback stays when the last matching account leaves the list", async () => {
+  signInAs(admin);
+  let acted = false;
+  route({
+    [USERS]: () => (acted ? page([], 0) : page([account("bob")])),
+    [`POST ${USERS}/id-bob/block`]: () => {
+      acted = true;
+      return new Response(null, { status: 204 });
+    },
+  });
+  renderApp("/admin/users?status=active");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Block @bob" }));
+  await userEvent.type(screen.getByLabelText("Reason"), "Spam");
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Block" }));
+
+  expect(await screen.findByText("No matching users")).toBeInTheDocument();
+  expect(screen.getByText("Blocked @bob. Their sessions were ended.")).toHaveFocus();
+});
+
+test("feedback stays when blocking empties the last page", async () => {
+  signInAs(admin);
+  let acted = false;
+  route({
+    [USERS]: () => (acted ? page([], 20, 2) : page([account("bob")], 21, 2)),
+    [`POST ${USERS}/id-bob/block`]: () => {
+      acted = true;
+      return new Response(null, { status: 204 });
+    },
+  });
+  renderApp("/admin/users?status=active&page=2");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Block @bob" }));
+  await userEvent.type(screen.getByLabelText("Reason"), "Spam");
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Block" }));
+
+  expect(await screen.findByText("This page is empty")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Go to the last page" })).toHaveAttribute(
+    "href",
+    "/admin/users?status=active&page=1",
+  );
+  expect(screen.getByText("Blocked @bob. Their sessions were ended.")).toHaveFocus();
 });

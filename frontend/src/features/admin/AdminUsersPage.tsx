@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import {
@@ -105,11 +105,20 @@ function FilterForm({ filters }: { filters: UserFilters }) {
   );
 }
 
-function AccountAction({ account }: { account: AdminUserOut }) {
+type Announce = (message: string) => void;
+
+function AccountAction({
+  account,
+  disabled,
+  onDone,
+}: {
+  account: AdminUserOut;
+  disabled: boolean;
+  onDone: Announce;
+}) {
   const online = useOnlineStatus();
   const openerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState("");
   const [block] = useBlockEndpointApiV1AdminUsersUserIdBlockPostMutation();
   const [unblock] = useUnblockEndpointApiV1AdminUsersUserIdUnblockPostMutation();
   const blocked = account.status === "blocked";
@@ -128,7 +137,7 @@ function AccountAction({ account }: { account: AdminUserOut }) {
     }
     if (result.error === undefined) {
       setOpen(false);
-      setNotice(done);
+      onDone(done);
       return "done";
     }
     return accountActionFailure(result.error, action);
@@ -143,18 +152,14 @@ function AccountAction({ account }: { account: AdminUserOut }) {
       <Button
         ref={openerRef}
         variant={blocked ? "secondary" : "danger"}
-        disabled={!online}
+        disabled={!online || disabled}
         onClick={() => {
-          setNotice("");
           setOpen(true);
         }}
       >
         {blocked ? "Unblock" : "Block"}
         <span className="visually-hidden"> {name}</span>
       </Button>
-      <p className={styles.notice} role="status">
-        {notice}
-      </p>
       {open &&
         (blocked ? (
           <ReasonDialog
@@ -189,7 +194,17 @@ function AccountAction({ account }: { account: AdminUserOut }) {
   );
 }
 
-function UserRow({ account, isSelf }: { account: AdminUserOut; isSelf: boolean }) {
+function UserRow({
+  account,
+  isSelf,
+  stale,
+  onDone,
+}: {
+  account: AdminUserOut;
+  isSelf: boolean;
+  stale: boolean;
+  onDone: Announce;
+}) {
   const blocked = account.status === "blocked";
   return (
     <li className={styles.row}>
@@ -213,7 +228,7 @@ function UserRow({ account, isSelf }: { account: AdminUserOut; isSelf: boolean }
       {isSelf ? (
         <p className={styles.notice}>This is your account.</p>
       ) : (
-        <AccountAction account={account} />
+        <AccountAction account={account} disabled={stale} onDone={onDone} />
       )}
     </li>
   );
@@ -224,10 +239,21 @@ export function AdminUsersPage() {
   const [params] = useSearchParams();
   const filters = readFilters(params);
   const selfId = useAppSelector((state) => state.auth.user?.id);
-  const { data, error, isLoading, isFetching, refetch } =
+  const { data, currentData, error, isLoading, isFetching, refetch } =
     useListUsersEndpointApiV1AdminUsersGetQuery(queryArgs(filters));
+  const stale = currentData === undefined && isFetching;
   const formKey = writeFilters(filters).toString();
   const pageCount = data === undefined ? 0 : Math.max(1, Math.ceil(data.total / USERS_PAGE_SIZE));
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const announce = useCallback((text: string) => {
+    setNotice((current) => ({ id: (current?.id ?? 0) + 1, text }));
+  }, []);
+  useEffect(() => {
+    if (notice !== null) {
+      noticeRef.current?.focus();
+    }
+  }, [notice]);
 
   return (
     <section aria-labelledby="admin-users" className={styles.section}>
@@ -235,7 +261,10 @@ export function AdminUsersPage() {
         Users
       </h2>
       <FilterForm key={formKey} filters={filters} />
-      {isLoading ? (
+      <p ref={noticeRef} className={styles.pageNotice} tabIndex={-1}>
+        {notice?.text}
+      </p>
+      {isLoading || (stale && (data?.items.length ?? 0) === 0) ? (
         <SkeletonList rows={5} label="Loading users…" />
       ) : error !== undefined || data === undefined ? (
         <QueryErrorState
@@ -259,13 +288,24 @@ export function AdminUsersPage() {
         />
       ) : (
         <>
-          <p className={styles.count} aria-live="polite">
-            {data.total === 1 ? "1 user" : `${data.total} users`}
-            {isFetching && " · updating…"}
+          <p className={styles.count}>
+            {stale
+              ? "Loading results for these filters… The list below is from your previous view."
+              : `${data.total === 1 ? "1 user" : `${data.total} users`}${isFetching ? " · updating…" : ""}`}
           </p>
-          <ul className={styles.list} aria-label="Users">
+          <ul
+            className={stale ? `${styles.list} ${styles.stale}` : styles.list}
+            aria-label="Users"
+            aria-busy={stale || undefined}
+          >
             {data.items.map((account) => (
-              <UserRow key={account.id} account={account} isSelf={account.id === selfId} />
+              <UserRow
+                key={account.id}
+                account={account}
+                isSelf={account.id === selfId}
+                stale={stale}
+                onDone={announce}
+              />
             ))}
           </ul>
           <Pagination page={filters.page} pageCount={pageCount} label="User pages" />
