@@ -96,6 +96,56 @@ def fetch_bytes(path: str) -> tuple[int, bytes]:
         return error.code, error.read()
 
 
+def fetch_response(path: str) -> tuple[int, dict[str, str], bytes]:
+    request = urllib.request.Request(BASE + path, method="GET")  # noqa: S310
+    try:
+        with opener.open(request, timeout=10) as response:
+            return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, {k.lower(): v for k, v in error.headers.items()}, error.read()
+
+
+def asset_paths(html: str, marker: str) -> list[str]:
+    paths = []
+    for chunk in html.split(marker)[1:]:
+        quote = chunk[0]
+        paths.append(chunk[1:].split(quote, 1)[0])
+    return [path for path in paths if path.startswith("/assets/")]
+
+
+def check_spa() -> None:
+    status, headers, body = fetch_response("/")
+    html = body.decode()
+    step("the gateway serves the SPA", status == 200 and '<div id="root">' in html, status)
+    step("index.html is not cached", headers.get("cache-control") == "no-cache", headers)
+    step("the SPA carries the CSP", "script-src 'self'" in headers.get("content-security-policy", ""), headers)
+
+    status, _, deep = fetch_response("/u/someone/diary?tab=1")
+    step("a deep link reloads into the SPA", status == 200 and deep == body, status)
+
+    scripts = asset_paths(html, "src=")
+    styles = asset_paths(html, "href=")
+    step("index.html references fingerprinted assets", bool(scripts) and bool(styles), html)
+    status, headers, _ = fetch_response(scripts[0])
+    step(
+        "fingerprinted scripts are cached immutably",
+        status == 200
+        and "javascript" in headers.get("content-type", "")
+        and "immutable" in headers.get("cache-control", ""),
+        headers,
+    )
+    status, headers, css = fetch_response(styles[0])
+    fonts = [part.split(")", 1)[0].strip("\"'") for part in css.decode().split("url(")[1:]]
+    step("the stylesheet loads self-hosted fonts", status == 200 and any(f.endswith(".woff2") for f in fonts), fonts)
+    status, headers, _ = fetch_response(next(f for f in fonts if f.endswith(".woff2")))
+    step("fonts are served from the gateway", status == 200 and headers.get("content-type") == "font/woff2", headers)
+
+    status, _, missing = fetch_response("/assets/missing-0000.js")
+    step("a missing asset is a 404, not the SPA shell", status == 404 and b'id="root"' not in missing, status)
+    status, _, unknown = fetch_response("/api/unknown")
+    step("unknown API paths are not answered by the SPA", status == 404 and b'id="root"' not in unknown, status)
+
+
 def step(name: str, condition: bool, detail: Any = "") -> None:
     sys.stdout.write(f"{'PASS' if condition else 'FAIL'}  {name}\n")
     if not condition:
@@ -311,6 +361,8 @@ def main() -> int:
 
     status, _ = call("GET", "/healthz")
     step("gateway is up", status == 200, status)
+
+    check_spa()
 
     for path in ("/api/v1/auth/docs", "/api/v1/docs", "/api/v1/notifications/docs"):
         status, html = fetch_bytes(path)

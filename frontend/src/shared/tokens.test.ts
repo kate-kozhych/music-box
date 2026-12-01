@@ -48,3 +48,51 @@ test.each(SURFACES)("NFR-055 focus and field borders reach 3:1 on %s", (surface)
 test("the light paper theme is not shipped", () => {
   expect(css).not.toMatch(/data-theme="light"/);
 });
+
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const k = (n: number) => (n + hue / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) =>
+    Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return `#${[0, 8, 4].map((n) => channel(n).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function ratio(foreground: string, background: string): number {
+  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+test("NFR-055 sleeve label initials stay readable for every generated hue", () => {
+  const sleeveCss = readFileSync(join(__dirname, "ui/coverArt.module.css"), "utf8");
+  const match = /--label-colour: hsl\(var\(--sleeve-hue\) (\d+)% (\d+)%\)/.exec(sleeveCss);
+  const ink = /\.label \{[^}]*\n {2}color: (#[0-9a-f]{6})/i.exec(sleeveCss)?.[1];
+  expect(match).not.toBeNull();
+  expect(ink).toBeDefined();
+  const [, saturation = "0", lightness = "0"] = match ?? [];
+  const worst = Math.min(
+    ...Array.from({ length: 360 }, (_, hue) =>
+      ratio(ink ?? "#ffffff", hslToHex(hue, Number(saturation), Number(lightness))),
+    ),
+  );
+
+  expect(worst).toBeGreaterThanOrEqual(4.5);
+});
+
+test("buttons and navigation use restrained shapes rather than pills and curved underlines", () => {
+  const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
+  const radius = /--radius-control:\s*(\d+)px/.exec(css)?.[1];
+  expect(Number(radius)).toBeGreaterThanOrEqual(6);
+  expect(Number(radius)).toBeLessThanOrEqual(8);
+  expect(read("ui/button.module.css")).toMatch(
+    /\.button \{[^}]*border-radius: var\(--radius-control\)/,
+  );
+  expect(read("ui/button.module.css")).not.toMatch(/radius-pill/);
+  const layout = read("../app/layout/layout.module.css");
+  const navLink = /\.navLink \{[^}]*\}/.exec(layout)?.[0] ?? "";
+  expect(navLink).not.toMatch(/border-radius/);
+  expect(layout).toMatch(/\.navLink\.active::after \{[^}]*height: 2px/);
+  expect(layout).not.toMatch(/inset 0 -2px 0 var\(--color-accent\)/);
+  expect(read("ui/button.module.css")).toMatch(/min-height: var\(--target-min\)/);
+});

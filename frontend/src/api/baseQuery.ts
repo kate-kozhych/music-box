@@ -115,6 +115,19 @@ async function refreshForSession(epoch: number): Promise<RefreshOutcome> {
   return outcome;
 }
 
+type RawResult = Awaited<ReturnType<typeof rawBaseQuery>>;
+
+function withRetryAfter(result: RawResult): RawResult {
+  const { error } = result;
+  const header = result.meta?.response?.headers.get("Retry-After");
+  const seconds = header === null || header === undefined ? NaN : Number(header);
+  if (error === undefined || typeof error.status !== "number" || !Number.isFinite(seconds)) {
+    return result;
+  }
+  const data = typeof error.data === "object" && error.data !== null ? error.data : {};
+  return { ...result, error: { ...error, data: { ...data, retry_after_seconds: seconds } } };
+}
+
 export const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
   unknown,
@@ -131,7 +144,7 @@ export const baseQueryWithReauth: BaseQueryFn<
   }
 
   const tokenUsed = getAccessToken();
-  const result = await rawBaseQuery(args, api, extraOptions);
+  const result = withRetryAfter(await rawBaseQuery(args, api, extraOptions));
   const shouldRefresh =
     result.error?.status === UNAUTHORIZED &&
     tokenUsed !== null &&
@@ -147,5 +160,5 @@ export const baseQueryWithReauth: BaseQueryFn<
       return result;
     }
   }
-  return isSameSession() ? rawBaseQuery(args, api, extraOptions) : result;
+  return isSameSession() ? withRetryAfter(await rawBaseQuery(args, api, extraOptions)) : result;
 };

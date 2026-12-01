@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { Provider } from "react-redux";
-import { RouterProvider, createBrowserRouter } from "react-router";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import type { RouteObject } from "react-router";
 
 import { routes } from "@/app/routes";

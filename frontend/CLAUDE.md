@@ -34,7 +34,8 @@ per-album ratings list. "My diary" is `/users/{username}/diary`.
   `tokens.test.ts` enforces contrast (text ≥ 4.5:1, UI ≥ 3:1).
 - Artwork leads browsing. Offline albums use the deliberate record-sleeve placeholder in
   `CoverArt`; keep it recognisable and deterministic per MBID.
-- Wordmark: lowercase "musicbox" in Mr Dafoe (`Wordmark`). Body and UI type: Inter.
+- Wordmark: lowercase "musicbox" in Mr Dafoe (`Wordmark`). Body and UI type: Source Sans 3
+  (variable, weights via `--weight-*` tokens; tabular figures for counts and dates).
 - Fonts are self-hosted under `src/assets/fonts/<family>/` with their `OFL.txt`. Any new font
   must have a verified licence that permits self-hosting, and its licence file must ship
   beside it. No font CDNs (the gateway CSP only allows `'self'`).
@@ -82,7 +83,10 @@ per-album ratings list. "My diary" is `/users/{username}/diary`.
 - Semantic, native controls first; ARIA only where needed. Errors linked with
   `aria-describedby`.
 - CSS Modules plus tokens; no hard-coded colours outside `tokens.css` and artwork styles.
-  Inline styles only through React's `style` prop (the CSP blocks `style` attributes).
+- Prefer classes. The gateway CSP has `style-src 'self'` without `'unsafe-inline'`, so `style`
+  attributes in markup, `setAttribute("style", …)` and `<style>` blocks are blocked. React's
+  `style` prop goes through the CSSOM, which the CSP allows (verified in Chrome against the
+  gateway build); keep it to per-item values such as the `--sleeve-hue` custom property.
 - Tests name the requirement they cover (`US-003 …`, `NFR-055 …`). Every fix gets a test.
 - Every shared UI component gets Storybook stories.
 

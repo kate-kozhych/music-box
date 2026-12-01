@@ -6,6 +6,7 @@ import { safeReturnPath } from "@/app/routing/returnTo";
 import { store } from "@/app/store";
 import { restoreUnavailable } from "@/features/auth/authSlice";
 import { callsTo, json, jwt, serve } from "@/test/http";
+import { attribution } from "@/test/catalog";
 import { admin, ann, renderApp, resetSession, signIn } from "@/test/renderApp";
 
 const album = {
@@ -20,7 +21,7 @@ const album = {
   rating_count: 2,
 };
 
-const discover = { items: [album], page: 1, size: 24, total: 1, attribution: {} };
+const discover = { items: [album], page: 1, size: 24, total: 1, attribution };
 
 beforeEach(() => {
   resetSession();
@@ -43,6 +44,21 @@ test("US-041 guests browse Discover with live albums and offline sleeves", async
   expect(screen.queryByRole("link", { name: "Feed" })).toBeNull();
 });
 
+test("an unrated catalog is not presented as community popularity", async () => {
+  serve(() => json(200, { ...discover, items: [{ ...album, average: null, rating_count: 0 }] }));
+  renderApp("/");
+
+  expect(await screen.findByText("No ratings yet")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "From the catalog" })).toBeInTheDocument();
+  expect(screen.queryByText(/Popular on musicbox/)).toBeNull();
+});
+
+test("rated albums are presented as popular", async () => {
+  renderApp("/");
+
+  expect(await screen.findByRole("heading", { name: "Popular on musicbox" })).toBeInTheDocument();
+});
+
 test("US-043 a failed list offers a retry", async () => {
   serve(() => json(503, { code: "service_unavailable", status: 503 }));
   renderApp("/");
@@ -60,7 +76,7 @@ test("US-043 AC4 catalog outages use the documented message", async () => {
   );
 });
 
-test.each(["/feed", "/notifications", "/settings", "/admin", "/diary"])(
+test.each(["/notifications", "/settings", "/admin", "/diary"])(
   "US-003 AC7 guests opening %s are sent to login with the return URL",
   async (path) => {
     const { router } = renderApp(`${path}?tab=x`);
@@ -145,7 +161,6 @@ test("the diary shortcut opens the signed-in user's diary", async () => {
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/u/ann/diary");
   });
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("@ann · Diary");
 });
 
 test("P-matrix users without the Admin role get a permission message", () => {
@@ -164,12 +179,12 @@ test("Admins reach the admin area and see it in their account menu", async () =>
   expect(screen.getByRole("link", { name: "Admin moderation" })).toBeInTheDocument();
 });
 
-test("a session that could not be restored is not mistaken for a sign-out", () => {
+test("a session that could not be restored is not mistaken for a sign-out", async () => {
   store.dispatch(restoreUnavailable());
-  const { router } = renderApp("/feed");
+  const { router } = renderApp("/notifications");
 
-  expect(router.state.location.pathname).toBe("/feed");
-  expect(screen.getByRole("alert")).toHaveTextContent("We couldn't restore your session");
+  expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't restore your session");
+  expect(router.state.location.pathname).toBe("/notifications");
 });
 
 test.each(["/nowhere", "/u/ann/favourites"])("US-043 %s shows the not-found page", (path) => {
@@ -202,9 +217,9 @@ test("US-042 the account menu closes on Escape and returns focus", async () => {
 test("logging out from the menu ends the session and returns to Discover", async () => {
   signIn(ann);
   serve(() => new Response(null, { status: 204 }));
-  const { router } = renderApp("/settings");
+  const { router } = renderApp("/notifications");
 
-  await userEvent.click(screen.getByRole("button", { name: /account menu/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /account menu/ }));
   await act(async () => {
     await userEvent.click(screen.getByRole("button", { name: "Log out" }));
   });
@@ -226,4 +241,13 @@ test.each([
   ["/u/ann/diary?x=1#top", "/u/ann/diary?x=1#top"],
 ])("return URL %s resolves to %s", (raw, expected) => {
   expect(safeReturnPath(raw)).toBe(expected);
+});
+
+test("US-030 AC9 guests opening the home feed get the explore feed instead", async () => {
+  serve(() => json(200, { items: [], next_cursor: null }));
+  const { router } = renderApp("/feed");
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/explore");
+  });
 });

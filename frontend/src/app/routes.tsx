@@ -4,9 +4,16 @@ import { AppLayout } from "@/app/layout/AppLayout";
 import { MyDiaryRedirect } from "@/app/pages/MyDiaryRedirect";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { PendingPage } from "@/app/pages/PendingPage";
-import { ProfilePendingPage } from "@/app/pages/ProfilePendingPage";
+import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
+import { AlbumPage } from "@/features/catalog/AlbumPage";
 import { DiscoverPage } from "@/features/catalog/DiscoverPage";
+import { ExplorePage } from "@/features/feed/ExplorePage";
+import { HomeFeedPage } from "@/features/feed/HomeFeedPage";
+import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
+import { SearchPage } from "@/features/catalog/SearchPage";
+import { ProfilePage } from "@/features/profiles/ProfilePage";
+import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
 import { LoadingState } from "@/shared/ui/States";
 
 function pending(title: string, description: string) {
@@ -17,24 +24,38 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     hydrateFallbackElement: <LoadingState label="Opening musicbox" />,
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DiscoverPage /> },
-      {
-        path: "explore",
-        element: pending("Explore", "Recent public reviews and posts from everyone."),
-      },
-      {
-        path: "search",
-        element: pending("Search", "Search the album catalog by title or artist."),
-      },
-      { path: "albums/:albumId", element: pending("Album", "Album details, ratings and reviews.") },
+      { path: "explore", element: <ExplorePage /> },
+      { path: "feed", element: <HomeFeedPage /> },
+      { path: "search", element: <SearchPage /> },
+      { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
+      { path: "albums/:albumId", element: <AlbumPage /> },
+      { path: "albums/:albumId/reviews", element: <AlbumReviewsPage /> },
       {
         path: "reviews/:reviewId",
-        element: pending("Review", "A review with its likes and comments."),
+        lazy: () =>
+          import("@/features/reviews/ReviewDetailPage").then((module) => ({
+            Component: module.ReviewDetailPage,
+          })),
       },
-      { path: "posts/:postId", element: pending("Post", "A post with its likes and comments.") },
-      { path: "u/:username", element: <ProfilePendingPage /> },
-      { path: "u/:username/:tab", element: <ProfilePendingPage /> },
+      {
+        path: "diary/:entryId",
+        lazy: () =>
+          import("@/features/diary/DiaryEntryPage").then((module) => ({
+            Component: module.DiaryEntryPage,
+          })),
+      },
+      {
+        path: "posts/:postId",
+        lazy: () =>
+          import("@/features/posts/PostDetailPage").then((module) => ({
+            Component: module.PostDetailPage,
+          })),
+      },
+      { path: "u/:username", element: <ProfilePage /> },
+      { path: "u/:username/:tab", element: <ProfilePage /> },
       {
         element: <GuestOnly />,
         children: [
@@ -57,15 +78,41 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          { path: "feed", element: pending("Home feed", "Activity from people you follow.") },
           { path: "diary", element: <MyDiaryRedirect /> },
           {
+            path: "albums/:albumId/write",
+            lazy: () =>
+              import("@/features/reviews/WriteReviewPage").then((module) => ({
+                Component: module.WriteReviewPage,
+              })),
+          },
+          {
+            path: "posts/:postId/edit",
+            lazy: () =>
+              import("@/features/posts/EditPostPage").then((module) => ({
+                Component: module.EditPostPage,
+              })),
+          },
+          {
+            path: "reviews/:reviewId/edit",
+            lazy: () =>
+              import("@/features/reviews/EditReviewPage").then((module) => ({
+                Component: module.EditReviewPage,
+              })),
+          },
+          {
             path: "notifications",
-            element: pending("Notifications", "Follows, likes and comments on your content."),
+            lazy: () =>
+              import("@/features/notifications/NotificationsPage").then((module) => ({
+                Component: module.NotificationsPage,
+              })),
           },
           {
             path: "settings",
-            element: pending("Settings", "Profile, avatar, password and account."),
+            lazy: () =>
+              import("@/features/settings/SettingsPage").then((module) => ({
+                Component: module.SettingsPage,
+              })),
           },
           {
             path: "admin",

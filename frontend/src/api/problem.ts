@@ -21,6 +21,7 @@ export type ProblemBody = {
   title?: string;
   detail?: string;
   errors?: FieldError[];
+  retry_after_seconds?: number;
 };
 
 export type ApiError = FetchBaseQueryError | SerializedError | undefined;
@@ -127,4 +128,9 @@ export function isRetryable(error: ApiError): boolean {
 export function fieldErrors(error: ApiError): Record<string, string> {
   const errors = problemBody(error)?.errors ?? [];
   return Object.fromEntries(errors.map((item) => [item.field, item.message]));
+}
+
+export function retryAfterSeconds(error: ApiError): number | null {
+  const value = problemBody(error)?.retry_after_seconds;
+  return typeof value === "number" && value > 0 ? value : null;
 }

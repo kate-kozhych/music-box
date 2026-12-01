@@ -89,6 +89,32 @@ export function SkeletonGrid({
   );
 }
 
+export function SkeletonList({
+  rows = 5,
+  label = "Loading…",
+  delayMs = LOADING_DELAY_MS,
+}: {
+  rows?: number;
+  label?: string;
+  delayMs?: number;
+}) {
+  const visible = useDelayed(delayMs);
+  return (
+    <div className={styles.skeletonList} aria-busy="true">
+      {visible && (
+        <>
+          <span role="status" className="visually-hidden">
+            {label}
+          </span>
+          {Array.from({ length: rows }, (_, index) => (
+            <Skeleton key={index} height="3.5rem" />
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function EmptyState({
   title,
   description,

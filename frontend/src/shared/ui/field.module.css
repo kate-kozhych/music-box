@@ -6,7 +6,7 @@
 
 .label {
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 }
 
@@ -43,4 +43,11 @@
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-danger);
+}
+
+.textarea {
+  min-height: 7rem;
+  padding: var(--space-3) var(--space-4);
+  line-height: var(--line-height);
+  resize: vertical;
 }

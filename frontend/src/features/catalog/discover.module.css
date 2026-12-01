@@ -3,19 +3,31 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin: 0 calc(var(--space-4) * -1) var(--space-8);
-  padding: var(--space-8) var(--space-4) var(--space-6);
+  isolation: isolate;
+  margin: 0 0 var(--space-8);
+  padding: var(--space-8) 0 var(--space-6);
   border-bottom: 1px solid var(--color-border);
-  background:
-    radial-gradient(ellipse 60% 80% at 85% 0%, rgb(233 179 90 / 10%), transparent 70%),
-    radial-gradient(ellipse 50% 60% at 0% 100%, rgb(120 110 255 / 6%), transparent 70%);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side at 78% 45%,
+    rgb(233 179 90 / 11%),
+    rgb(233 179 90 / 4%) 55%,
+    transparent
+  );
 }
 
 .eyebrow {
   margin: 0;
   color: var(--color-accent);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -23,7 +35,7 @@
 .title {
   margin: 0;
   font-size: clamp(var(--font-size-2xl), 5vw, 3rem);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -68,11 +80,12 @@
 .sectionTitle {
   margin: 0;
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .sectionHint {
   margin: 0;
+  max-width: 32rem;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
