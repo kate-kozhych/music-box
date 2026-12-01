@@ -31,7 +31,7 @@ export function ReasonDialog({
   confirmLabel: string;
   busyLabel: string;
   variant?: ButtonVariant;
-  reasonHint?: string;
+  reasonHint?: string | undefined;
   openerRef: RefObject<HTMLButtonElement | null>;
   onSubmit: (reason: string) => Promise<SubmitOutcome>;
   onClose: () => void;

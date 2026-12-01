@@ -1,9 +1,9 @@
+import { Navigate } from "react-router";
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "@/app/layout/AppLayout";
 import { MyDiaryRedirect } from "@/app/pages/MyDiaryRedirect";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
-import { PendingPage } from "@/app/pages/PendingPage";
 import { RouteErrorPage } from "@/app/pages/RouteErrorPage";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/app/routing/guards";
 import { AlbumPage } from "@/features/catalog/AlbumPage";
@@ -15,10 +15,6 @@ import { SearchPage } from "@/features/catalog/SearchPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
 import { LoadingState } from "@/shared/ui/States";
-
-function pending(title: string, description: string) {
-  return <PendingPage title={title} description={description} />;
-}
 
 export const routes: RouteObject[] = [
   {
@@ -119,8 +115,34 @@ export const routes: RouteObject[] = [
             element: <RequireAdmin />,
             children: [
               {
-                index: true,
-                element: pending("Admin moderation", "Hide or restore content and block accounts."),
+                lazy: () =>
+                  import("@/features/admin/AdminLayout").then((module) => ({
+                    Component: module.AdminLayout,
+                  })),
+                children: [
+                  { index: true, element: <Navigate to="users" replace /> },
+                  {
+                    path: "users",
+                    lazy: () =>
+                      import("@/features/admin/AdminUsersPage").then((module) => ({
+                        Component: module.AdminUsersPage,
+                      })),
+                  },
+                  {
+                    path: "content-log",
+                    lazy: () =>
+                      import("@/features/admin/ModerationLogPages").then((module) => ({
+                        Component: module.ContentLog,
+                      })),
+                  },
+                  {
+                    path: "account-log",
+                    lazy: () =>
+                      import("@/features/admin/ModerationLogPages").then((module) => ({
+                        Component: module.AccountLog,
+                      })),
+                  },
+                ],
               },
             ],
           },
