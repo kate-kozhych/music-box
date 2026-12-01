@@ -12,7 +12,6 @@ import { ExplorePage } from "@/features/feed/ExplorePage";
 import { HomeFeedPage } from "@/features/feed/HomeFeedPage";
 import { MbidAlbumPage } from "@/features/catalog/MbidAlbumPage";
 import { SearchPage } from "@/features/catalog/SearchPage";
-import { NotificationsPage } from "@/features/notifications/NotificationsPage";
 import { ProfilePage } from "@/features/profiles/ProfilePage";
 import { AlbumReviewsPage } from "@/features/reviews/AlbumReviewsPage";
 import { LoadingState } from "@/shared/ui/States";
@@ -101,7 +100,13 @@ export const routes: RouteObject[] = [
                 Component: module.EditReviewPage,
               })),
           },
-          { path: "notifications", element: <NotificationsPage /> },
+          {
+            path: "notifications",
+            lazy: () =>
+              import("@/features/notifications/NotificationsPage").then((module) => ({
+                Component: module.NotificationsPage,
+              })),
+          },
           {
             path: "settings",
             lazy: () =>

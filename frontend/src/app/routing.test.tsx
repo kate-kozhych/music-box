@@ -179,12 +179,12 @@ test("Admins reach the admin area and see it in their account menu", async () =>
   expect(screen.getByRole("link", { name: "Admin moderation" })).toBeInTheDocument();
 });
 
-test("a session that could not be restored is not mistaken for a sign-out", () => {
+test("a session that could not be restored is not mistaken for a sign-out", async () => {
   store.dispatch(restoreUnavailable());
   const { router } = renderApp("/notifications");
 
+  expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't restore your session");
   expect(router.state.location.pathname).toBe("/notifications");
-  expect(screen.getByRole("alert")).toHaveTextContent("We couldn't restore your session");
 });
 
 test.each(["/nowhere", "/u/ann/favourites"])("US-043 %s shows the not-found page", (path) => {
@@ -219,7 +219,7 @@ test("logging out from the menu ends the session and returns to Discover", async
   serve(() => new Response(null, { status: 204 }));
   const { router } = renderApp("/notifications");
 
-  await userEvent.click(screen.getByRole("button", { name: /account menu/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /account menu/ }));
   await act(async () => {
     await userEvent.click(screen.getByRole("button", { name: "Log out" }));
   });
