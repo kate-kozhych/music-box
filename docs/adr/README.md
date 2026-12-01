@@ -2,6 +2,8 @@
 
 Format: context → options → decision → consequences. **Status values:** *Proposed* (recommended by Phase 3, waiting for author/supervisor approval) · *Accepted* · *Superseded*.
 
+*Status note (2026-12-01):* ADR‑0001…0009 are implemented in the code but keep the status *Proposed*, because no author or supervisor acceptance is recorded. Changing them to *Accepted* is the author's decision.
+
 Each ADR separates **confirmed facts** (taken from `Praca dyplomowa.docx`, `LEGACY.md` or the Phase 2 documents) from **assumptions**.
 
 | ADR | Title | Status | Needs supervisor? |

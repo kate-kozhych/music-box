@@ -6,7 +6,7 @@ erDiagram
     NOTIFICATION {
         objectid _id PK
         uuid recipient_id "index with created_at desc"
-        enum type "FOLLOW | LIKE | COMMENT | REPLY"
+        enum type "FOLLOW | LIKE | COMMENT (REPLY reserved, deferred)"
         uuid actor_id
         object target "type, id, parent_type, parent_id, excerpt"
         string dedupe_key UK "recipient|actor|type|target"

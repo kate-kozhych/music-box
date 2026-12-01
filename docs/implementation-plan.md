@@ -298,7 +298,11 @@ From `backlog.md` §6: **≈ 88.5 days (lower bounds) to ≈ 117 days (midpoints
 
 ---
 
-## 9. Phase 4 — First Implementation Tasks (not started)
+*Historical estimate:* the figures above are the Phase 3 manual-effort estimates. No actual effort log has been recorded, so they cannot yet be compared with the real development time.
+
+## 9. Phase 4 — First Implementation Tasks (historical plan)
+
+*Status note (2026-12-01):* this was the plan before implementation started; the heading previously read "not started". The code now covers M1–M5 and B-32–B-37 (see `backlog.md` §2). The outputs named in P4-02 (`docs/evaluation/baseline.md`) and P4-07 (`similarity-M1.md`) were not produced, and the P4-00 answers and P4-08 checkpoint decision are not recorded.
 
 | # | Task | Done when | Backlog |
 |---|---|---|---|

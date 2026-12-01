@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Source | `Praca dyplomowa.docx` (submitted topic and description) |
-| Status | Proposal for discussion with the supervisor. **Nothing has been changed with the university yet** |
+| Status | Proposal for discussion with the supervisor. **Nothing has been changed with the university yet.** *Note (2026-12-01):* the repository holds no record that the §5 message was sent or answered; supervisor approval is therefore unconfirmed |
 | Related | ADR‑0001, ADR‑0002, `architecture.md` §1, `tech-stack.md` |
 
 **Assumption [A]:** the faculty distinguishes between the **title** (which needs a formal change procedure) and the **description/scope** (which the supervisor can approve). Check the faculty rules. This document doesn't claim to know them.
@@ -25,11 +25,11 @@
 | 9 | Docker + Docker Compose, separate dev and prod stages | One Compose project, multi‑stage Dockerfiles with dev/prod targets | ✅ Kept | None |
 | 10 | Musicbox: DRF + MySQL + Celery + Redis; pages, posts, follows, tags | Core: DRF (5.2 LTS) + MySQL (8.4 LTS) + Celery + Redis. Pages → removed; tags → MusicBrainz genres; follows → user‑to‑user; new catalog/ratings/reviews/diary/feed | 🔶 Same stack, responsibilities changed | **Supervisor** (part of #2) |
 | 11 | User Management: FastAPI + PostgreSQL + Redis; registration, login, avatars (**AWS S3**), RBAC | Identity: the same stack and responsibilities. Avatars on a local volume by default; the S3 adapter is optional | 🔷 AWS optional | Inform (local run requirement) |
-| 12 | Notification: Python + RabbitMQ + MongoDB + **AWS SES**; asynchronous **email** notifications | Same stack plus FastAPI. **In‑app** notifications (follow, like, comment, reply); email only as an optional channel via a local SMTP catcher; SES not used | 🔶 **Channel changed** | **Supervisor** |
+| 12 | Notification: Python + RabbitMQ + MongoDB + **AWS SES**; asynchronous **email** notifications | Same stack plus FastAPI. **In‑app** notifications (follow, like, comment, reply); email only as an optional channel via a local SMTP catcher; SES not used. *As implemented:* FOLLOW/LIKE/COMMENT in‑app notifications; replies are deferred and no email channel or SMTP catcher exists | 🔶 **Channel changed** | **Supervisor** |
 | 13 | React + TypeScript, Vite, Redux Toolkit, RTK Query, React Router v6 | Kept; React Router 7 (compatible API) | 🔷 Version | None |
 | 14 | Formik + Yup | **React Hook Form** + Yup (Formik is in maintenance mode). Formik can stay if the supervisor prefers, with React 18 | 🔷 Library swap | Inform (or keep Formik) |
-| 15 | Jest + React Testing Library | Kept; Playwright (E2E, accessibility) and k6 (load) added | ✅ Kept + additions | None |
-| 16 | Responsive UI; logged‑in vs guest states; global and private board; profile; search | Kept: explore feed (global), home feed (private), profile, album/user search | ✅ Kept | None |
+| 15 | Jest + React Testing Library | Kept; Playwright (E2E, accessibility) and k6 (load) added. *As implemented:* Jest + RTL are used; Playwright and k6 are planned (B‑41/B‑42) and have no tests yet | ✅ Kept + additions | None |
+| 16 | Responsive UI; logged‑in vs guest states; global and private board; profile; search | Kept: explore feed (global), home feed (private), profile, album/user search. *As implemented:* album search only; user search (B‑31) is deferred | ✅ Kept | None |
 
 Legend: ✅ unchanged · 🔷 technical refinement (inform the supervisor) · 🔶 content change (needs explicit approval).
 
@@ -50,6 +50,8 @@ Switching to a modular monolith would **change the title** (e.g. *"…w architek
 ---
 
 ## 5. Draft message to the supervisor (Polish)
+
+*Note (2026-12-01):* the draft below is unchanged from Phase 3. If it has not been sent yet, adjust it to the implemented scope before sending: replies ("odpowiedź") are deferred, genres are stored on albums but genre browsing is deferred, and the optional email channel is not implemented.
 
 > **Temat:** Doprecyzowanie zakresu pracy dyplomowej — Musicbox 2.0
 >

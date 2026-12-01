@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Version / status | 0.3 — Phase 3 rationale with backend M1–M5 implemented. See `backend-handoff.md` for current scope, evidence and limits; frontend/evaluation remain |
+| Version / status | 0.3 — Phase 3 rationale with backend M1–M5 implemented. See `backend-handoff.md` for current scope, evidence and limits. *2026-12-01:* frontend B‑32…B‑37 implemented (B‑32 on `main`, B‑33…B‑37 on a local branch); B‑38, B‑39 and evaluation remain (`backlog.md` §2) |
 | Date | 2026‑10‑18 |
 | Inputs | `Praca dyplomowa.docx` (submitted topic), `LEGACY.md`, `requirements.md`, `permission-matrix.md`, `backlog.md` |
 | Document map | **This file:** architecture, diagrams, responsibilities, communication · `tech-stack.md`: technologies and reasons · `database-design.md`: entities, constraints, ER diagrams · `api-design.md`: REST endpoints and event contracts · `implementation-plan.md`: repository structure, interfaces, order, legacy reuse, risks · `adr/`: decision records · `diagrams/`: editable Mermaid sources · `diploma-alignment.md`: thesis commitments |
@@ -126,7 +126,7 @@ flowchart LR
         i_acc["accounts<br/>register, profile, password, delete"]
         i_ses["sessions<br/>login, refresh families, logout, JWKS"]
         i_av["avatars<br/>storage port: local / S3"]
-        i_adm["administration<br/>list, block, role, bootstrap"]
+        i_adm["administration<br/>list, block, bootstrap<br/>(role change deferred)"]
         i_acc --> i_kernel
         i_ses --> i_kernel
         i_ses --> i_acc
@@ -212,7 +212,7 @@ The public profile (`GET /api/v1/users/{username}`) is served entirely by Core, 
 | `accounts` | Registration, profile update, password change, account deletion | `AccountRepository`, `PasswordHasher` |
 | `sessions` | Login, refresh families, logout, token issuing, JWKS, auth‑state writes | `TokenSigner`, `RefreshTokenStore`, `AuthStateWriter`, `LoginThrottle` |
 | `avatars` | Avatar upload/removal | `AvatarStorage` (local volume / S3) |
-| `administration` | User list, block/unblock, role change, admin bootstrap, moderation log | uses `accounts` + `sessions` application services |
+| `administration` | User list, block/unblock, admin bootstrap, moderation log. Role change is deferred (backlog B-26); the audit-log schema reserves a `role_change` action | uses `accounts` + `sessions` application services |
 
 **Musicbox Core — Django apps (services/selectors pattern) [D]:**
 
@@ -224,7 +224,7 @@ The public profile (`GET /api/v1/users/{username}`) is served entirely by Core, 
 | `social` | Follows and follower/following lists |
 | `ratings` | Ratings and album statistics |
 | `reviews` / `diary` / `posts` | The three content types |
-| `interactions` | Likes (per target type), comments and replies, counters |
+| `interactions` | Likes (per target type), comments, counters. Replies (US-034) are deferred |
 | `profiles` | Public profile composition, favourites, counts |
 | `feed` | Activity rows (written by subscribing to in‑process domain events), home and explore queries, enrichment |
 | `moderation` | Hide/restore with a reason, moderation log |
@@ -286,7 +286,7 @@ flowchart LR
 | Producer → consumer | Events | Effect |
 |---|---|---|
 | Identity → Core, Notification | `identity.user.registered / profile_updated / status_changed / deleted` | Maintain projections; on `blocked`, content is hidden by the visibility joins and album stats are rebuilt; on `deleted`, batched cleanup (`database-design.md` §3.2) |
-| Core → Notification | `core.follow.created`, `core.like.created`, `core.comment.created` | FOLLOW, LIKE, COMMENT, REPLY notifications (DR‑40…43) |
+| Core → Notification | `core.follow.created`, `core.like.created`, `core.comment.created` | FOLLOW, LIKE, COMMENT notifications (DR‑40…43). REPLY is reserved for deferred replies and not produced |
 | Core → Notification | `core.content.removed / restored` | Delete or hide notifications that reference the target (DR‑45) |
 
 Reliability: a transactional outbox in each producer (relay with `SKIP LOCKED`, so parallel relays avoid claiming the same locked rows; crash/retry duplicates remain possible), publisher confirms, consumer‑declared quorum queues, `x-delivery-limit=5`, dead‑letter queues, and idempotent consumers keyed by `event_id`. Unfollow and unlike emit nothing, because de‑duplication means there's nothing to undo.
@@ -504,11 +504,12 @@ Source: `diagrams/08-docker-deployment.mmd`. Mechanism: ADR‑0008.
 <!-- include: diagrams/08-docker-deployment.mmd (generated copy — edit the .mmd file, then re-copy) -->
 ```mermaid
 %% Musicbox 2.0 — local Docker Compose deployment (default profile = prod targets)
+%% Revised 2026-12-01 to match compose.yaml: split migrate/seed jobs, rabbitmq 4.1, identity-avatars volume, RabbitMQ UI only via compose.dev.yaml. Mailpit stays a planned (Could) container and is not in compose.yaml.
 flowchart TB
     subgraph host["Developer machine — Docker Engine / Desktop"]
         port8080(["localhost:8080"])
-        port15672(["localhost:15672<br/>(profile tools)"])
-        port8025(["localhost:8025<br/>(profile mail)"])
+        port15672(["localhost:15672<br/>(compose.dev.yaml only)"])
+        port8025(["localhost:8025<br/>(planned, not in compose)"])
 
         subgraph edge["network: edge"]
             gateway["gateway<br/>nginx + built SPA"]
@@ -527,13 +528,13 @@ flowchart TB
             mysql[("mysql:8.4")]
             mongo[("mongo:8.0")]
             redis[("redis:7.4")]
-            rabbitmq{{"rabbitmq:4-management"}}
-            mailpit["mailpit (profile mail)"]
+            rabbitmq{{"rabbitmq:4.1-management"}}
+            mailpit["mailpit<br/>(planned Could, not in compose)"]
         end
 
         subgraph jobs["one-off jobs"]
-            migrate["migrate<br/>alembic upgrade + django migrate"]
-            seed["seed<br/>admin, demo users, fixtures"]
+            migrate["migrate-identity + migrate-core<br/>alembic upgrade / django migrate"]
+            seed["seed + seed-catalog<br/>bootstrap admin, offline catalog fixtures<br/>(demo users: B-40, pending)"]
         end
 
         subgraph vols["named volumes"]
@@ -543,7 +544,7 @@ flowchart TB
             v_rd[/"redis-data"/]
             v_mq[/"rabbit-data"/]
             v_keys[/"identity-keys"/]
-            v_av[/"avatars"/]
+            v_av[/"identity-avatars"/]
         end
     end
 
@@ -595,11 +596,13 @@ flowchart TB
 | `notification` | FastAPI + aio‑pika consumer (lifespan) | — | mongo, redis, rabbitmq, identity | `/health/ready` |
 | `postgres` / `mysql` / `mongo` / `redis` / `rabbitmq` | official images (17 / 8.4 / 8.0 / 7.4 / 4‑management) | none (dev override maps 5433/3307/27018/6380/15672) | — | native ping |
 | `migrate`, `seed` | one‑off jobs (service images) | — | databases → migrate → seed | exit code 0 |
-| `mailpit` | profile `mail` only | 8025 | — | — |
+| `mailpit` | *planned (Could, email channel), not in `compose.yaml`* | 8025 | — | — |
 
-**Totals:** 11 long‑running containers + 2 one‑off jobs (+ Mailpit optionally). Networks: `edge` (gateway + APIs + `core-worker`, which needs outbound access for live catalog refreshes) and `backend` (`internal: true`, every container except the gateway). RAM ≈ 2–3 GB **[A]**, to be measured in P4‑02.
+*Implementation note (2026-12-01):* `compose.yaml` splits the one‑off jobs into `migrate-identity`, `migrate-core`, `seed` (bootstrap admin) and `seed-catalog` (offline fixtures); demo users are part of the pending B‑40 seed. RabbitMQ is `4.1-management`; its UI port 15672 and the datastore ports are published only by `compose.dev.yaml`. Three `*-tests` services run under the `test` profile. No `mailpit` or `k6` service exists yet.
 
-Commands: `cp .env.example .env && docker compose up --build` (prod targets, offline catalog, demo data). Dev: `docker compose -f compose.yaml -f compose.dev.yaml up` (bind mounts, autoreload, Vite dev server behind the gateway, datastore ports exposed).
+**Totals (design):** 11 long‑running containers + 2 one‑off jobs (+ Mailpit optionally). As implemented: 11 long‑running containers + 4 one‑off jobs, no Mailpit. Networks: `edge` (gateway + APIs + `core-worker`, which needs outbound access for live catalog refreshes) and `backend` (`internal: true`, every container except the gateway). RAM ≈ 2–3 GB **[A]**, to be measured in P4‑02.
+
+Commands: `cp .env.example .env && docker compose up --build` (prod targets, offline catalog, demo data). Dev: `docker compose -f compose.yaml -f compose.dev.yaml up` (bind mounts, autoreload, datastore ports exposed). *Correction (2026-12-01):* the dev override has no Vite service behind the gateway; the SPA dev server runs on the host with `MUSICBOX_GATEWAY_URL=http://localhost:8080 npm run dev`, which proxies `/api` and `/media` to the gateway.
 
 ---
 

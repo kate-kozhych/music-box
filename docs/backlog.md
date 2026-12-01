@@ -38,6 +38,8 @@
 
 **Implementation update (2026-11-26):** M1–M5 backend functionality is implemented on `feat/feed-notifications` (M5 baseline `45fd01c`). This is not a declaration that all exit/evaluation gates passed. The offline catalog has 278 recorded MusicBrainz albums / 110 artists. B-32 is partial and uncommitted; B-33–B-39 and M7 work remain. B-40/D-1, k6 performance/latency evidence and B-53 similarity reports are not delivered. The public popular-album endpoint C06 is an approved addition. See `backend-handoff.md` for operational caveats and validation provenance. Replies, favourites, artist pages, user search and role changes remain deferred.
 
+**Implementation update (2026-12-01):** the backend work above was merged into `main` as PR #5 (`0fc9903`), together with B-32. B-33–B-37 (accounts/profiles/settings, search and album pages, ratings/reviews/diary, posts/feeds/interactions, notifications) are committed on the local, unpushed branch `feat/frontend-accounts-catalog`; *superseded:* the earlier sentence "B-32 is partial and uncommitted; B-33–B-39 … remain". B-38, B-39 and all M7 items (B-40…B-45, B-52, B-53) remain. Implemented is not the same as accepted: M6's exit criterion ("every Must story usable, responsive and accessible") has not been evaluated, and the evidence and its limits are listed in `documentation-audit.md`.
+
 | # | Milestone | Exit criterion | Items |
 |---|---|---|---|
 | M0 | Gate (parallel) | OQ‑01 answer recorded; supervisor reply to `diploma-alignment.md` §5 | B‑00 |
@@ -160,6 +162,8 @@ Sizes converted at S = 1, M = 2.5, L = 5 days (midpoint), and S = 0.5, M = 2, L 
 | M6 | 1 | 4 | 3 | 20.5 | 26 |
 | M7 | 4 | 4 | 0 | 10 | 14 |
 | **Total** | **17** | **28** | **6** | **≈ 88.5** | **≈ 117** |
+
+*The sizes and day counts in this section are the original Phase 3 estimates for one developer working manually. They are kept as historical planning data; they are not deadlines for AI-assisted development, and no actual effort log exists yet to compare them with.*
 
 **Interpretation (honest):**
 

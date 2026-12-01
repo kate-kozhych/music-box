@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Status | 0.2 — Proposed (Phase 3). The decision record is ADR‑0002; **this document is the authoritative list** |
+| Status | 0.2 — Proposed (Phase 3). The decision record is ADR‑0002; **this document is the authoritative list.** *Implementation note (2026-12-01):* lockfiles pin the frontend to React 19.1, TypeScript 5.9, Vite 7, React Router 7.6, Redux Toolkit 2.8, React Hook Form 7 + Yup 1, Jest 30 + Testing Library 16 and Storybook 9, with `engines.node` `>=24 <25`. Playwright and k6 are declared or planned but have no tests yet; Testcontainers and Mailpit are not used |
 | Related | `architecture.md`, `adr/0002-technology-stack.md`, `diploma-alignment.md` §1 |
 
 **Columns.** **Thesis** = named in `Praca dyplomowa.docx` (✅ named, 🔷 named but with a different version or variant, ➕ addition). **Known** = already used by the author in the legacy project (LEGACY §1.2). **Version line** = the supported major/minor line to pin in lockfiles at task P4‑01. Exact patch versions are chosen then (**[A]**: the newest patch at that time).

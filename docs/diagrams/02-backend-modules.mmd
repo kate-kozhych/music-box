@@ -14,7 +14,7 @@ flowchart LR
         i_acc["accounts<br/>register, profile, password, delete"]
         i_ses["sessions<br/>login, refresh families, logout, JWKS"]
         i_av["avatars<br/>storage port: local / S3"]
-        i_adm["administration<br/>list, block, role, bootstrap"]
+        i_adm["administration<br/>list, block, bootstrap<br/>(role change deferred)"]
         i_acc --> i_kernel
         i_ses --> i_kernel
         i_ses --> i_acc

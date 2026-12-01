@@ -2,6 +2,8 @@
 
 Updated 2026-11-26. M5 baseline: `feat/feed-notifications`, `45fd01c`; erasure/retention corrections: `de98e33` (Identity) and `799fb56` (Notification). This document distinguishes implemented backend scope from remaining evaluation and frontend work.
 
+> **Status note (2026-12-01).** This is the backend handoff as written on 2026-11-26; it is kept as a historical record. Statements marked *Superseded* describe the frontend before B-32–B-37. Current frontend state: B-32 is on `main` (PR #5, `0fc9903`); B-33–B-37 are committed on the local, unpushed branch `feat/frontend-accounts-catalog`; the gateway image builds and serves the SPA at `/`; the generated clients are regenerated from the committed contracts and checked by `make contracts-check`. B-38, B-39 and M7 remain. Frontend evidence is listed in `documentation-audit.md` §2.
+
 ## Implemented scope
 
 | Area | Backend available |
@@ -19,7 +21,7 @@ Deferred: artist pages, genre browsing, favourites, user search, replies, parent
 ## Frontend contract and permission rules
 
 - Generate clients from `contracts/openapi/{identity,core,notification}.json`. Do not infer request bodies or parameter names from prose examples. Those contracts are implemented API shapes; `api-design.md` describes their purpose and permissions.
-- All browser calls use the gateway `/api/v1` once. Core and Notification generated clients in the current uncommitted frontend are stale and need regeneration during the frontend task; the frontend must be reviewed independently before committing it.
+- All browser calls use the gateway `/api/v1` once. *Superseded (2026-12-01):* ~~Core and Notification generated clients in the current uncommitted frontend are stale and need regeneration during the frontend task; the frontend must be reviewed independently before committing it.~~ The clients were regenerated and the frontend was committed in reviewed increments (see the status note above).
 - Guests can search/discover albums, read album/review/post pages, public profiles/lists, public diary, comments and explore. `/feed`, notifications, private diary and every write require the appropriate authenticated principal. Admin status never grants access to another user's private diary or inbox.
 - Home feed is personalized; the public landing page should compose popular albums/explore and public content. Do not redirect public browsing to login. Discovery popularity uses rating count, then rating sum (equivalent to average when counts tie), then ID; unrated albums follow by release date and ID. Top-rated ranking and popular-comment sorting have not been added.
 - Reviews belong to albums. Comments belong to reviews or posts, with oldest-first cursor lists. Likes are supported for posts/reviews/comments. Only a comment's author can delete it; moderators hide/restore content instead.
@@ -29,7 +31,7 @@ Deferred: artist pages, genre browsing, favourites, user search, replies, parent
 - Poll unread count every 60 seconds while visible; stop polling in a hidden tab. Opening an inbox item may mark it read using the recipient-only endpoint. Mark-all uses request start time so later arrivals stay unread.
 - Projection updates are asynchronous. Use mutation responses for immediate own-state updates; poll/refetch boundedly for cross-service effects. Do not claim a measured 2-second p95 from a functional retry timeout.
 
-The frontend foundation is partial and uncommitted. Routing/screens, full store/provider wiring, gateway SPA serving, responsive/accessibility work and final integration belong to B-32–B-39. Evaluate existing frontend work before designing replacements.
+*Superseded (2026-12-01):* ~~The frontend foundation is partial and uncommitted. Routing/screens, full store/provider wiring, gateway SPA serving, responsive/accessibility work and final integration belong to B-32–B-39. Evaluate existing frontend work before designing replacements.~~ Routing, store wiring, gateway SPA serving and the B-33–B-37 screens now exist; B-38 (admin UI) and B-39 (responsive/accessibility pass) remain.
 
 ## Local startup and recovery
 
@@ -40,7 +42,7 @@ make seed
 make smoke
 ```
 
-Use the local defaults only for a local demo. Preserve an existing `.env`; do not overwrite it when upgrading. Default `/` currently serves an API landing page, not the finished React application. Identity and catalog seed jobs are idempotent. No cloud account or live MusicBrainz contact is needed to use the recorded offline dataset.
+Use the local defaults only for a local demo. Preserve an existing `.env`; do not overwrite it when upgrading. *Superseded (2026-12-01):* ~~Default `/` currently serves an API landing page, not the finished React application.~~ On the frontend branch `/` serves the React SPA. Identity and catalog seed jobs are idempotent. No cloud account or live MusicBrainz contact is needed to use the recorded offline dataset.
 
 After deploying the new Notification rules to existing data, first inspect the retained Core outbox with a cutoff strictly before that deployment:
 
@@ -66,5 +68,5 @@ Fresh dependency-image builds failed downloading packages from `files.pythonhost
 - M1 checkpoint: actual effort/capacity inputs are absent. AI-assisted development must not be cut to the old manual estimate solely to satisfy a guessed schedule.
 - M7: full cross-service demo seed/D-1 generator, k6 LP-1/LP-2, feed and catalog latency, deletion/notification p95, browser E2E/accessibility, security/retention audit, similarity evidence and clean-machine thesis validation remain. Catalog fixtures and functional smoke are not the full D-1/demo dataset.
 - Historical rating/diary feed provenance is heuristic. Event replay requires retained outbox rows and creates unread notifications at replay time. Privacy retention beyond Identity profile outbox anonymization remains as described in ADR-0010.
-- Existing stale clients and mixed frontend CI/Makefile hunks must be reconciled in the frontend task, without disabling contract checks.
+- *Resolved (2026-12-01):* ~~Existing stale clients and mixed frontend CI/Makefile hunks must be reconciled in the frontend task, without disabling contract checks.~~ The clients were regenerated and contract checks remain enabled.
 - Existing stopped `mbm4*`/`mbm5*` projects were reported by the previous task. This task does not remove their volumes or use broad Docker pruning. Test project `mbhandoff20261126` belongs only to this follow-up.

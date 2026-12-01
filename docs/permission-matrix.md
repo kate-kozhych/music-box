@@ -157,11 +157,11 @@ Reason: administrative power is limited to what moderation needs (least privileg
 | AZ‑02 | A non‑author requests **hidden** content by ID | `404`. The author gets `200` with `hidden=true` and the reason. An Admin gets `200` with moderation details |
 | AZ‑03 | A User edits a review they own that an Admin hid | `409 content_hidden`. Deleting it is allowed |
 | AZ‑04 | A request uses an access token issued before the account was blocked | `401`/`403` on that request (no stale window, NFR‑032) |
-| AZ‑05 | A request uses an access token issued before a role change (ADMIN → USER) | Admin endpoints return `403` immediately |
+| AZ‑05 | A request uses an access token issued before a role change (ADMIN → USER) | Admin endpoints return `403` immediately. *Not testable yet: role change is deferred (B‑26)* |
 | AZ‑06 | A **refresh** token is sent as a Bearer access token | `401` (NFR‑033; legacy defect) |
 | AZ‑07 | A User sends `author_id`, `user_id`, `role` or `is_blocked` in a body | `422 unknown_field`. Never applied |
 | AZ‑08 | A User likes, comments on or replies to content that becomes hidden between page load and submit | `404`; the UI shows "This content is no longer available" |
-| AZ‑09 | A post/review author tries to **edit** someone else's comment on their post | `403` (they may only delete it) |
+| AZ‑09 | A post/review author tries to **edit** someone else's comment on their post | `403` (they may only delete it). *Content‑owner deletion (US‑035 AC2) is deferred; as implemented only the comment's author may delete it* |
 | AZ‑10 | An Admin tries to hide a **private** diary entry | `404` (Admins can't see it) |
 | AZ‑11 | An Admin blocks themselves | `409 cannot_block_self` |
 | AZ‑12 | The only Admin deletes their account, demotes themselves, or is blocked or demoted | `409 last_admin` |

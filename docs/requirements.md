@@ -11,6 +11,8 @@
 
 **Change log.** v0.1 (2026‑10‑16): Phase 2 baseline. **v0.2 (2026‑10‑18): aligned with the Phase 3 architecture (three microservices, ADR‑0001…0009) and with the submitted thesis description.** Changed: A‑02; NFR‑002, ‑007, ‑023, ‑026, ‑029, ‑030, ‑031, ‑073, ‑079, ‑080; new NFR‑081…083; DR‑44, DR‑70; FR‑008/US‑006 and FR‑045/US‑031 raised to Must (thesis commitments); US‑009 AC1, US‑014 AC5, US‑036 AC1, US‑039 AC1; PD‑04, PD‑11, PD‑13 decided; LR‑19, LR‑24, LR‑25 and the §10.4 summary. Changed rows are marked *(v0.2)*.
 
+**Implementation note (2026-12-01).** This document remains the original requirements specification and is not rewritten to match the code. Items deferred during Phase 3 are listed in `backlog.md` §5 (for example replies FR‑048/US‑034, user search US‑012, artist pages US‑015, favourites US‑007, role change US‑040 AC3 and content‑owner comment deletion US‑035 AC2). Implementation state and evidence are in `backlog.md` §2, `backend-handoff.md` and `documentation-audit.md`.
+
 **Scope of this phase.** This document defines requirements only. It doesn't choose the final architecture or framework (that's Phase 3), and it contains no application code. No legacy source code, tests, configuration or migrations were copied or modified to produce it.
 
 **Keywords.** *Must / Should / Could* follow MoSCoW. "Must" items define the MVP acceptance line. "Should" items are planned but can be cut if time runs out (see `docs/backlog.md` §5). "Could" items are optional.

@@ -158,7 +158,7 @@ The "Auth" column gives the minimum role and the permission‑matrix row (G = Gu
 ## 5. Frontend integration notes
 
 - One RTK Query API slice per service (`identityApi`, `coreApi`, `notificationApi`), generated from each service's OpenAPI document. A shared `baseQuery` handles the bearer token and the single‑flight refresh on `401` (US‑003 AC7).
-- Cache tags such as `Album:{id}`, `Feed`, `Notification` are invalidated by mutations. Like/rating mutations update optimistically (US‑032 AC6).
+- *As designed:* cache tags such as `Album:{id}`, `Feed`, `Notification` are invalidated by mutations; like/rating mutations update optimistically (US‑032 AC6). *As implemented (2026-12-01):* the generated clients use one coarse tag per OpenAPI tag (for example `catalog`, `reviews`, `feed`), and `frontend/src/api/cacheTags.ts` maps each mutation to the tags it invalidates across areas; its test fails when a mutation has no entry. The rating control shows the chosen value immediately as pending local state and, after success, patches the cached album with the returned aggregate; likes keep a local optimistic state that is rolled back on failure.
 - After `PATCH /account`, the SPA updates its own state from the response, because the Core projection may lag by ≤ 2 s.
 
 ---

@@ -1,9 +1,10 @@
 %% Musicbox 2.0 — local Docker Compose deployment (default profile = prod targets)
+%% Revised 2026-12-01 to match compose.yaml: split migrate/seed jobs, rabbitmq 4.1, identity-avatars volume, RabbitMQ UI only via compose.dev.yaml. Mailpit stays a planned (Could) container and is not in compose.yaml.
 flowchart TB
     subgraph host["Developer machine — Docker Engine / Desktop"]
         port8080(["localhost:8080"])
-        port15672(["localhost:15672<br/>(profile tools)"])
-        port8025(["localhost:8025<br/>(profile mail)"])
+        port15672(["localhost:15672<br/>(compose.dev.yaml only)"])
+        port8025(["localhost:8025<br/>(planned, not in compose)"])
 
         subgraph edge["network: edge"]
             gateway["gateway<br/>nginx + built SPA"]
@@ -22,13 +23,13 @@ flowchart TB
             mysql[("mysql:8.4")]
             mongo[("mongo:8.0")]
             redis[("redis:7.4")]
-            rabbitmq{{"rabbitmq:4-management"}}
-            mailpit["mailpit (profile mail)"]
+            rabbitmq{{"rabbitmq:4.1-management"}}
+            mailpit["mailpit<br/>(planned Could, not in compose)"]
         end
 
         subgraph jobs["one-off jobs"]
-            migrate["migrate<br/>alembic upgrade + django migrate"]
-            seed["seed<br/>admin, demo users, fixtures"]
+            migrate["migrate-identity + migrate-core<br/>alembic upgrade / django migrate"]
+            seed["seed + seed-catalog<br/>bootstrap admin, offline catalog fixtures<br/>(demo users: B-40, pending)"]
         end
 
         subgraph vols["named volumes"]
@@ -38,7 +39,7 @@ flowchart TB
             v_rd[/"redis-data"/]
             v_mq[/"rabbit-data"/]
             v_keys[/"identity-keys"/]
-            v_av[/"avatars"/]
+            v_av[/"identity-avatars"/]
         end
     end
 
