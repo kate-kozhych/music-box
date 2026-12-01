@@ -1,9 +1,9 @@
 import { useId } from "react";
 import type {
+  ComponentPropsWithRef,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
-  TextareaHTMLAttributes,
 } from "react";
 
 import styles from "./field.module.css";
@@ -47,7 +47,7 @@ export function TextField({ label, hint, error, id, ...input }: TextFieldProps) 
   );
 }
 
-export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+export type TextAreaFieldProps = ComponentPropsWithRef<"textarea"> & {
   label: string;
   hint?: string;
   error?: string | undefined;

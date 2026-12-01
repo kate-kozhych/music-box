@@ -89,6 +89,10 @@ test("US-038 AC1 an admin hides a post with a required reason and the page refre
   await userEvent.click(within(dialog).getByRole("button", { name: "Hide" }));
   expect(within(dialog).getByText("Give a reason before continuing.")).toBeInTheDocument();
   expect(within(dialog).getByLabelText("Reason")).toHaveAttribute("aria-invalid", "true");
+  expect(within(dialog).getByLabelText("Reason")).toHaveFocus();
+  expect(within(dialog).getByLabelText("Reason")).toHaveAccessibleDescription(
+    /Give a reason before continuing/,
+  );
   expect(callsTo(HIDE)).toHaveLength(0);
 
   await userEvent.type(within(dialog).getByLabelText("Reason"), "  Spam link  ");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
@@ -42,6 +42,7 @@ export function ReasonDialog({
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ActionFailure | null>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   const trimmed = reason.trim();
   const missing =
     askReason && touched && trimmed.length === 0 ? "Give a reason before continuing." : undefined;
@@ -50,6 +51,7 @@ export function ReasonDialog({
   const submit = async () => {
     setTouched(true);
     if (askReason && trimmed.length === 0) {
+      reasonRef.current?.focus();
       return;
     }
     setFailure(null);
@@ -76,6 +78,7 @@ export function ReasonDialog({
       >
         {askReason && (
           <TextAreaField
+            ref={reasonRef}
             label="Reason"
             hint={reasonHint}
             value={reason}
