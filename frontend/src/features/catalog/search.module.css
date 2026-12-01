@@ -41,7 +41,7 @@
   min-height: var(--target-min);
   padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;

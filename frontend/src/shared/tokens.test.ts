@@ -79,3 +79,20 @@ test("NFR-055 sleeve label initials stay readable for every generated hue", () =
 
   expect(worst).toBeGreaterThanOrEqual(4.5);
 });
+
+test("buttons and navigation use restrained shapes rather than pills and curved underlines", () => {
+  const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
+  const radius = /--radius-control:\s*(\d+)px/.exec(css)?.[1];
+  expect(Number(radius)).toBeGreaterThanOrEqual(6);
+  expect(Number(radius)).toBeLessThanOrEqual(8);
+  expect(read("ui/button.module.css")).toMatch(
+    /\.button \{[^}]*border-radius: var\(--radius-control\)/,
+  );
+  expect(read("ui/button.module.css")).not.toMatch(/radius-pill/);
+  const layout = read("../app/layout/layout.module.css");
+  const navLink = /\.navLink \{[^}]*\}/.exec(layout)?.[0] ?? "";
+  expect(navLink).not.toMatch(/border-radius/);
+  expect(layout).toMatch(/\.navLink\.active::after \{[^}]*height: 2px/);
+  expect(layout).not.toMatch(/inset 0 -2px 0 var\(--color-accent\)/);
+  expect(read("ui/button.module.css")).toMatch(/min-height: var\(--target-min\)/);
+});
