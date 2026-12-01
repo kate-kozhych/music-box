@@ -1,0 +1,54 @@
+%% Musicbox 2.0 — authentication, authenticated request, refresh rotation, reuse detection, logout
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant S as SPA (browser)
+    participant G as Gateway
+    participant I as Identity
+    participant P as PostgreSQL
+    participant R as Redis
+    participant C as Core API
+
+    U->>S: enter identifier and password
+    S->>G: POST /api/v1/auth/login
+    G->>I: forward (X-Request-ID)
+    I->>R: INCR login throttle (identifier, IP)
+    I->>P: load account by username or email
+    I->>I: verify Argon2id hash, status = active
+    I->>P: insert refresh token (new family, hash only)
+    I-->>S: 200 access JWT (EdDSA, 15 min) + Set-Cookie musicbox_rt (HttpOnly, SameSite=Strict, Path=/api/v1/auth)
+    Note over S: access token kept in memory only
+
+    S->>G: GET /api/v1/feed (Bearer access JWT)
+    G->>C: forward
+    C->>C: verify signature with cached JWKS, aud, exp, typ = access
+    C->>R: pipeline GET auth:deny:jti:{jti}, HGETALL auth:user:{sub}
+    alt token denied, issued before revoked_before, or status not active
+        C-->>S: 401 token_invalid
+    else valid
+        C-->>S: 200 feed page
+    end
+
+    Note over S: later, access token expired
+    S->>G: GET /api/v1/feed
+    G->>C: forward
+    C-->>S: 401 token_expired
+    S->>G: POST /api/v1/auth/refresh (cookie + X-CSRF: 1), single-flight
+    G->>I: forward
+    I->>P: find token by hash (SELECT ... FOR UPDATE)
+    alt token already rotated (reuse)
+        I->>P: revoke the whole family
+        I-->>S: 401 token_invalid, clear cookie
+        S->>U: redirect to login, keep target URL
+    else token valid
+        I->>P: revoke old token, insert successor (same family)
+        I-->>S: 200 new access JWT + rotated cookie
+        S->>G: retry GET /api/v1/feed once
+    end
+
+    U->>S: log out
+    S->>G: POST /api/v1/auth/logout (Bearer + cookie + X-CSRF)
+    G->>I: forward
+    I->>R: SET auth:deny:jti:{jti} EX remaining lifetime
+    I->>P: revoke refresh family
+    I-->>S: 204, clear cookie

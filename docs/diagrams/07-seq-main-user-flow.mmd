@@ -1,0 +1,67 @@
+%% Musicbox 2.0 — main flow: search album -> rate/review -> follower's feed -> notification
+sequenceDiagram
+    autonumber
+    actor A as Ann (author)
+    actor B as Ben (follows Ann)
+    participant G as Gateway
+    participant C as Core API
+    participant DB as MySQL
+    participant R as Redis
+    participant MB as MusicBrainz
+    participant W as Core worker
+    participant Q as RabbitMQ
+    participant N as Notification
+    participant M as MongoDB
+
+    A->>G: GET /api/v1/albums?q=ok computer
+    G->>C: forward
+    C->>DB: local FULLTEXT search
+    C->>R: GET mbsearch:{hash}
+    alt cache miss and CATALOG_MODE = live
+        C->>R: SET mb:slot NX PX 1000 (wait up to 3 s)
+        C->>MB: GET /ws/2/release-group?query=... (User-Agent)
+        C->>R: SET mbsearch:{hash} EX 86400
+    end
+    C-->>A: 200 merged results, external_status
+
+    A->>G: GET /api/v1/albums/mbid/{mbid}
+    G->>C: forward
+    alt album not stored
+        C->>MB: GET release-group/{mbid}?inc=artist-credits+genres (rate-limited)
+        C->>DB: one transaction: upsert artists, genres, album, stats row
+    end
+    C-->>A: 200 album page data
+
+    A->>G: POST /api/v1/albums/{id}/reviews {body, rating 4.5}
+    G->>C: forward
+    C->>DB: one transaction: upsert rating, update stats, insert review, insert REVIEW activity, delete RATING activity
+    C-->>A: 201 review
+
+    B->>G: GET /api/v1/feed
+    G->>C: forward
+    C->>DB: activity JOIN follow JOIN user_profile, keyset, LIMIT 21
+    C->>DB: batch-load reviews, albums, liked_by_me
+    C-->>B: 200 items (Ann's REVIEW first)
+
+    B->>G: PUT /api/v1/reviews/{id}/like
+    G->>C: forward
+    C->>DB: one transaction: insert review_like, like_count + 1, insert outbox core.like.created.v1
+    C-->>B: 204
+    C->>W: on_commit: enqueue relay
+    W->>DB: SELECT unpublished outbox FOR UPDATE SKIP LOCKED
+    W->>Q: publish to musicbox.events (publisher confirm)
+    W->>DB: mark published
+    Q->>N: deliver from notif.core-events
+    N->>M: insert processed_event (duplicate: ack and stop)
+    N->>N: recipient = review author (Ann), not self
+    N->>M: insert notification if dedupe_key absent
+    N-->>Q: ack
+
+    loop every 60 s while the tab is visible
+        A->>G: GET /api/v1/notifications/unread-count
+        G->>N: forward
+        N-->>A: 200 {count: 1}
+    end
+    A->>G: GET /api/v1/notifications
+    G->>N: forward
+    N-->>A: 200 LIKE by Ben on your review

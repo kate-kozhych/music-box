@@ -1,0 +1,47 @@
+%% Musicbox 2.0 — Identity Service database (PostgreSQL 17)
+erDiagram
+    ACCOUNT ||--o{ REFRESH_TOKEN : "owns sessions"
+    REFRESH_TOKEN |o--o| REFRESH_TOKEN : "replaced_by"
+    ACCOUNT ||--o{ USER_MODERATION_LOG : "subject"
+    ACCOUNT ||--o{ USER_MODERATION_LOG : "admin"
+
+    ACCOUNT {
+        uuid id PK "UUIDv7"
+        citext username UK "unique while not deleted, pattern a-z 0-9 _ length 3-30"
+        citext email UK "unique while not deleted"
+        text password_hash "Argon2id; null after deletion"
+        varchar display_name "1-50"
+        varchar bio "0-300"
+        varchar avatar_key "storage key, nullable"
+        enum role "USER | ADMIN"
+        enum status "active | blocked | deleted"
+        int profile_version "incremented on each profile change"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+    REFRESH_TOKEN {
+        uuid id PK
+        uuid account_id FK "ON DELETE CASCADE"
+        uuid family_id "one per login session"
+        bytea token_hash UK "SHA-256 of the opaque token"
+        timestamptz issued_at
+        timestamptz expires_at "issued_at + 7 days"
+        timestamptz revoked_at
+        uuid replaced_by FK "next token in the family"
+    }
+    USER_MODERATION_LOG {
+        uuid id PK
+        uuid admin_id FK
+        uuid account_id FK
+        enum action "block | unblock | role_change"
+        varchar reason "1-500"
+        timestamptz created_at
+    }
+    OUTBOX_EVENT {
+        uuid event_id PK
+        varchar type "e.g. identity.user.registered.v1"
+        jsonb payload
+        timestamptz occurred_at
+        timestamptz published_at "null until relayed"
+    }

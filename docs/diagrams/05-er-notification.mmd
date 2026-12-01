@@ -1,0 +1,39 @@
+%% Musicbox 2.0 — Notification Service data (MongoDB 8 collections, shown as a conceptual ER model)
+erDiagram
+    USER_SNAPSHOT ||--o{ NOTIFICATION : "recipient"
+    USER_SNAPSHOT ||--o{ NOTIFICATION : "actor"
+
+    NOTIFICATION {
+        objectid _id PK
+        uuid recipient_id "index with created_at desc"
+        enum type "FOLLOW | LIKE | COMMENT | REPLY"
+        uuid actor_id
+        object target "type, id, parent_type, parent_id, excerpt"
+        string dedupe_key UK "recipient|actor|type|target"
+        string_array refs "target and parent references"
+        string_array hidden_refs "currently hidden references"
+        boolean hidden "target hidden by moderation"
+        date created_at
+        date read_at "null = unread; partial index"
+        uuid source_event_id
+    }
+    USER_SNAPSHOT {
+        uuid _id PK "user id"
+        string username
+        string display_name
+        string avatar_url
+        enum status "active | blocked | deleted"
+        int profile_version
+        date status_changed_at
+        date deleted_at
+    }
+    PROCESSED_EVENT {
+        uuid _id PK "event id"
+        date processed_at "TTL 30 days"
+    }
+    CONTENT_STATE {
+        string _id PK "type:id reference"
+        enum state "visible | hidden | deleted"
+        int version "occurred_at in microseconds; visibility changes"
+        date settled_at "visible: TTL 30 days; hidden/deleted: null"
+    }
