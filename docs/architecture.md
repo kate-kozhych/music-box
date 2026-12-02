@@ -4,8 +4,8 @@
 |---|---|
 | Version / status | 0.3 — Phase 3 rationale with backend M1–M5 implemented. See `backend-handoff.md` for current scope, evidence and limits. *2026-12-01:* frontend B‑32…B‑37 on `main` (B‑33…B‑37 merged as `948c298`), B‑38 on an unmerged branch; B‑39 and evaluation remain (`backlog.md` §2) |
 | Date | 2026‑10‑18 |
-| Inputs | `Praca dyplomowa.docx` (submitted topic), `LEGACY.md`, `requirements.md`, `permission-matrix.md`, `backlog.md` |
-| Document map | **This file:** architecture, diagrams, responsibilities, communication · `tech-stack.md`: technologies and reasons · `database-design.md`: entities, constraints, ER diagrams · `api-design.md`: REST endpoints and event contracts · `implementation-plan.md`: repository structure, interfaces, order, legacy reuse, risks · `adr/`: decision records · `diagrams/`: editable Mermaid sources · `diploma-alignment.md`: thesis commitments |
+| Inputs | `Praca dyplomowa.docx` (submitted topic), `requirements.md`, `permission-matrix.md`, `backlog.md` |
+| Document map | **This file:** architecture, diagrams, responsibilities, communication · `tech-stack.md`: technologies and reasons · `database-design.md`: entities, constraints, ER diagrams · `api-design.md`: REST endpoints and event contracts · `implementation-plan.md`: repository structure, interfaces, order, risks · `adr/`: decision records · `diagrams/`: editable Mermaid sources · `diploma-alignment.md`: thesis commitments |
 
 **Marking.** **[C]** confirmed by a source document · **[D]** design decision proposed here (reasons in an ADR) · **[A]** assumption to verify. Requirement IDs (FR/US/NFR/DR/PD/OQ/LR/B) refer to the Phase 2 documents.
 
@@ -23,7 +23,6 @@
 | Music metadata | MusicBrainz adapter, global 1 req/s limiter, persisted catalog, **offline fixtures by default** | §6, ADR‑0006 |
 | Feed | Activity table written in the content transaction; keyset pagination | §7, ADR‑0007 |
 | Deployment | One Compose project, prod targets by default, a dev override | §8, ADR‑0008 |
-| Legacy code | No copying; implementation style deliberately different from the legacy code | `implementation-plan.md` §6, ADR‑0009 |
 
 ---
 
@@ -204,7 +203,7 @@ The public profile (`GET /api/v1/users/{username}`) is served entirely by Core, 
 
 ### 3.2 Module responsibilities per service
 
-**Identity — vertical slices, each with its own domain / application / adapter layers [D]** (Clean Architecture **[C]** commitment; slice layout chosen to differ from the legacy layer‑by‑type layout, `implementation-plan.md` §6):
+**Identity — vertical slices, each with its own domain / application / adapter layers [D]** (Clean Architecture **[C]** commitment):
 
 | Slice | Responsibility | Key ports (Protocols) |
 |---|---|---|
@@ -625,16 +624,15 @@ Commands: `cp .env.example .env && docker compose up --build` (prod targets, off
 
 | # | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
-| R1 | **Schedule overrun.** Estimated ≈ 89–117 days vs ≈ 85–95 days capacity (`implementation-plan.md` §8) | **High / High** | Deferred items fixed up front; vertical slice first; end‑of‑M1 checkpoint with the monolith fallback (ADR‑0001 §6); confirm capacity A‑01 now |
+| R1 | **Schedule overrun.** Estimated ≈ 89–117 days vs ≈ 85–95 days capacity (`implementation-plan.md` §7) | **High / High** | Deferred items fixed up front; vertical slice first; end‑of‑M1 checkpoint with the monolith fallback (ADR‑0001 §6); confirm capacity A‑01 now |
 | R2 | Eventual‑consistency bugs (missing projection, out‑of‑order or duplicate events) | Medium / Medium | Lazy upsert, version checks, inbox, contract tests, B‑52 scenarios |
 | R3 | Feed performance on MySQL for large follow sets | Medium / Medium | Activity table + indexes; EXPLAIN on D‑1; fan‑out experiment as fallback |
 | R4 | MusicBrainz throttling while recording fixtures or in demos | Medium / Low | Global limiter; offline default; fixtures recorded once |
 | R5 | Shared Redis as a single point of failure for auth | Low / High (locally) | Health checks; fail‑closed writes; documented trade‑off |
 | R6 | Two frameworks double the tooling | Medium / Low | Shared library; identical Ruff/mypy config; one Make interface |
 | R7 | Laptop resources (11 containers + Playwright + k6) | Medium / Medium | Measure in P4‑02; memory limits; stop the SPA during load tests |
-| R8 | **Similarity to the restricted legacy code** (same service split, same author) | Medium / High | A deliberately different implementation style + a measured similarity check (`implementation-plan.md` §6, B‑53, NFR‑083) |
-| R9 | Supervisor rejects the domain/notification changes | Low / Medium | Send `diploma-alignment.md` early; email channel available as a Could |
-| R10 | Library churn (React 19, Router 7, Storybook majors) | Low / Low | Pin at P4‑01; upgrade only between milestones |
+| R8 | Supervisor rejects the domain/notification changes | Low / Medium | Send `diploma-alignment.md` early; email channel available as a Could |
+| R9 | Library churn (React 19, Router 7, Storybook majors) | Low / Low | Pin at P4‑01; upgrade only between milestones |
 
 ### 10.2 Complexity review
 
@@ -657,8 +655,8 @@ Commands: `cp .env.example .env && docker compose up --build` (prod targets, off
 
 ## 11. Confirmed Facts vs Assumptions
 
-**Confirmed [C]:** the thesis title and named stack (`Praca dyplomowa.docx`); the legacy split, defects and missing frontend (LEGACY); requirements, roles and backlog (Phase 2); version facts checked 2026‑10‑18 (`tech-stack.md`); MusicBrainz policies (`requirements.md` §9.1).
+**Confirmed [C]:** the thesis title and named stack (`Praca dyplomowa.docx`); requirements, roles and backlog (Phase 2); version facts checked 2026‑10‑18 (`tech-stack.md`); MusicBrainz policies (`requirements.md` §9.1).
 
 **Proposed decisions [D]:** everything in §1, the ADRs, and the companion documents.
 
-**Assumptions [A]:** capacity ≈ 85–95 days (A‑01, **unconfirmed — the most important open input**); the faculty accepts a description update without a title change, and allows a title change if the fallback is needed; the laptop runs 11 containers in ≈ 2–3 GB; the new repository location (`implementation-plan.md` §2); Cover Art Archive hot‑linking is acceptable for a local demo (A‑05); the internship agreement terms are unknown (OQ‑01).
+**Assumptions [A]:** capacity ≈ 85–95 days (A‑01, **unconfirmed — the most important open input**); the faculty accepts a description update without a title change, and allows a title change if the fallback is needed; the laptop runs 11 containers in ≈ 2–3 GB; the new repository location (`implementation-plan.md` §2); Cover Art Archive hot‑linking is acceptable for a local demo (A‑05).

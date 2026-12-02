@@ -4,7 +4,7 @@
 
 ## Context
 
-Confirmed facts: the description says services communicate asynchronously through RabbitMQ. In the legacy system, a synchronous HTTP call inside the follow request, queue‑name mismatches, undeclared queues and commit‑before‑send caused message loss and coupling (LEGACY §3.2–3.3).
+Confirmed facts: the description says services communicate asynchronously through RabbitMQ. Synchronous HTTP calls inside requests, queue‑name mismatches, undeclared queues and commit‑before‑send are the typical causes of message loss and coupling, and the design must rule them out.
 
 ## Decision
 

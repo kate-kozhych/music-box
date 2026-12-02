@@ -4,7 +4,7 @@
 
 ## Context
 
-Confirmed facts: the submitted description names Django REST Framework + MySQL + Celery + Redis (Musicbox), FastAPI + PostgreSQL + Redis (User Management), Python + RabbitMQ + MongoDB + AWS SES (Notification), and React + TypeScript with Vite, Redux Toolkit, RTK Query, React Router v6, Formik + Yup, Storybook, and Jest + React Testing Library. The author has used all of them (LEGACY §1.2). Some named versions or libraries are no longer supported (Django 4.2, MySQL 8.0, Motor) or are in maintenance mode (Formik).
+Confirmed facts: the submitted description names Django REST Framework + MySQL + Celery + Redis (Musicbox), FastAPI + PostgreSQL + Redis (User Management), Python + RabbitMQ + MongoDB + AWS SES (Notification), and React + TypeScript with Vite, Redux Toolkit, RTK Query, React Router v6, Formik + Yup, Storybook, and Jest + React Testing Library. The author has used all of them. Some named versions or libraries are no longer supported (Django 4.2, MySQL 8.0, Motor) or are in maintenance mode (Formik).
 
 ## Decision
 
@@ -17,8 +17,8 @@ Deviations from the description:
 3. **React Hook Form** instead of Formik (Yup kept). Formik is the fallback if the supervisor insists.
 4. **FastAPI added to the Notification Service**, for the in‑app notification API.
 5. **AWS S3/SES optional** adapters (local by default).
-6. Additions: Nginx gateway, Playwright, k6, import‑linter, jscpd similarity check.
+6. Additions: Nginx gateway, Playwright, k6, import‑linter.
 
 ## Consequences
 
-Two web frameworks remain. Cross‑cutting code lives once in `musicbox-common` (framework‑agnostic core + thin adapters). Differences in implementation style from the legacy code are listed in `implementation-plan.md` §6.
+Two web frameworks remain. Cross‑cutting code lives once in `musicbox-common` (framework‑agnostic core + thin adapters).

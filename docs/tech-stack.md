@@ -5,7 +5,7 @@
 | Status | 0.2 — Proposed (Phase 3). The decision record is ADR‑0002; **this document is the authoritative list.** *Implementation note (2026-12-01):* lockfiles pin the frontend to React 19.1, TypeScript 5.9, Vite 7, React Router 7.6, Redux Toolkit 2.8, React Hook Form 7 + Yup 1, Jest 30 + Testing Library 16 and Storybook 9, with `engines.node` `>=24 <25`. *Update 2026-12-02:* Playwright 1.64 with `@axe-core/playwright` runs the browser suite in `e2e/`; k6 has no scripts; Testcontainers and Mailpit are not used |
 | Related | `architecture.md`, `adr/0002-technology-stack.md`, `diploma-alignment.md` §1 |
 
-**Columns.** **Thesis** = named in `Praca dyplomowa.docx` (✅ named, 🔷 named but with a different version or variant, ➕ addition). **Known** = already used by the author in the legacy project (LEGACY §1.2). **Version line** = the supported major/minor line to pin in lockfiles at task P4‑01. Exact patch versions are chosen then (**[A]**: the newest patch at that time).
+**Columns.** **Thesis** = named in `Praca dyplomowa.docx` (✅ named, 🔷 named but with a different version or variant, ➕ addition). **Known** = already used by the author before this project. **Version line** = the supported major/minor line to pin in lockfiles at task P4‑01. Exact patch versions are chosen then (**[A]**: the newest patch at that time).
 
 Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS is supported until April 2028. MySQL 8.0 reached end of life in April 2026, and 8.4 LTS is the recommended line. Motor is deprecated in favour of the PyMongo Async API. Formik has had no major release since 2021 and is described as being in maintenance mode.
 
@@ -15,15 +15,15 @@ Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS
 
 | Area | Technology (version line) | Thesis | Known | Used in | Reason | Alternatives rejected |
 |---|---|---|---|---|---|---|
-| Language | **Python 3.13** | ✅ | ✅ | all services | One runtime for every service (NFR‑077); fixes the legacy 3.11/3.13 mix | 3.14 (too new for the whole dependency set at P4‑01, **[A]**) |
+| Language | **Python 3.13** | ✅ | ✅ | all services | One runtime for every service (NFR‑077) | 3.14 (too new for the whole dependency set at P4‑01, **[A]**) |
 | Core web framework | **Django 5.2 LTS + Django REST Framework 3.16** | ✅ (DRF) | ✅ | Core | Named in the thesis; fast CRUD for the content‑heavy domain (ORM, migrations, admin for debugging); LTS outlasts the thesis | Django 4.2 (no longer supported); FastAPI for Core (more hand‑written CRUD) |
 | Background jobs | **Celery 5.x** (worker + beat) | ✅ | ✅ | Core | Outbox relay, lazy catalog refresh, stats rebuild, deletion cleanup | RQ/Dramatiq (not in the thesis) |
 | Identity/Notification web framework | **FastAPI** + **Pydantic v2** + **uvicorn/gunicorn** | ✅ (Identity) / ➕ (Notification) | ✅ | Identity, Notification | Named for User Management; async I/O suits a consumer + small API | Plain Python for Notification (would need a hand‑made HTTP layer) |
 | Identity persistence | **SQLAlchemy 2.0 (async) + Alembic + asyncpg** | 🔷 (implied by the stack) | ✅ | Identity | Explicit unit of work and repositories fit Clean Architecture | — |
-| MongoDB driver | **PyMongo 4.x Async API** | ➕ | ➕ (legacy: sync PyMongo) | Notification | Official async driver; Motor is deprecated | Motor (deprecated) |
+| MongoDB driver | **PyMongo 4.x Async API** | ➕ | ➕ | Notification | Official async driver; Motor is deprecated | Motor (deprecated) |
 | RabbitMQ client | **aio‑pika 9.x** (FastAPI services) and **pika** or aio‑pika in a Django management command (Core consumer) | ✅ (RabbitMQ) | ✅ | all | Publisher confirms, quorum queues, robust reconnect | Kombu/Celery for events (mixes job queue and integration events) |
-| JWT | **PyJWT 2.x** with `cryptography`, **EdDSA (Ed25519)** | 🔷 (JWT named; shared secret → key pair) | ✅ (PyJWT in Musicbox) | all, via `musicbox-common` | Only Identity can sign; others verify via JWKS | python‑jose (weakly maintained, LEGACY §6.1) |
-| Password hashing | **argon2‑cffi** (Argon2id) | ➕ | ➕ (legacy: bcrypt) | Identity | Current OWASP recommendation; allowed by NFR‑030 | bcrypt (acceptable, but older) |
+| JWT | **PyJWT 2.x** with `cryptography`, **EdDSA (Ed25519)** | 🔷 (JWT named; shared secret → key pair) | ✅ (PyJWT in Musicbox) | all, via `musicbox-common` | Only Identity can sign; others verify via JWKS | python‑jose (weakly maintained) |
+| Password hashing | **argon2‑cffi** (Argon2id) | ➕ | ➕ | Identity | Current OWASP recommendation; allowed by NFR‑030 | bcrypt (acceptable, but older) |
 | HTTP client | **httpx** | ➕ | ✅ (tests) | Core (MusicBrainz), Core/Notification (JWKS) | Timeouts, retries via transport, testable with respx | requests (no async) |
 | Settings | **pydantic‑settings** (FastAPI services), **django‑environ** or typed settings module (Core) | ✅ | ✅ | all | Fail‑fast typed configuration, loaded at start‑up (not at import time) | — |
 | API documentation | **drf‑spectacular** (Core), FastAPI OpenAPI (Identity, Notification) | ✅ | ✅ | all | OpenAPI 3 → generated RTK Query clients | — |
@@ -34,7 +34,7 @@ Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS
 |---|---|---|---|---|---|
 | Relational DB | **PostgreSQL 17** | ✅ | ✅ | Identity | citext, partial unique indexes, `SKIP LOCKED` for the outbox relay |
 | Relational DB | **MySQL 8.4 LTS** (InnoDB, utf8mb4) | ✅ (version 🔷) | ✅ | Core | Named in the thesis; CHECK constraints, CTEs, FULLTEXT ngram, `SKIP LOCKED` |
-| Document DB | **MongoDB 8.0** (official image, single node) | ✅ | ✅ | Notification | Named in the thesis; notifications are append‑mostly documents. No multi‑document transactions are needed, so there's no replica set (avoids the legacy pain, LEGACY §2.3) |
+| Document DB | **MongoDB 8.0** (official image, single node) | ✅ | ✅ | Notification | Named in the thesis; notifications are append‑mostly documents. No multi‑document transactions are needed, so there's no replica set |
 | Key‑value | **Redis 7.4** (or the Valkey 8 drop‑in) | ✅ | ✅ | shared, partitioned (`architecture.md` §4) | Auth state (JTI deny‑list, per‑user revocation), Celery broker, cache, rate limiter |
 | Broker | **RabbitMQ 4.x** (management image) | ✅ | ✅ | shared | Topic exchange, quorum queues with a delivery limit and dead‑lettering |
 
@@ -63,12 +63,11 @@ Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS
 | Lint / format / types | Ruff, mypy (strict for domain/application code), ESLint (+ jsx‑a11y), Prettier, TypeScript strict | ➕ | NFR‑028 |
 | Architecture rules | **import‑linter** (per service) | ➕ | NFR‑029 |
 | Security | pip‑audit, npm audit, gitleaks, OWASP ZAP baseline | ➕ | NFR‑036…040 |
-| Similarity check vs legacy | **jscpd** (copy/paste detector) run locally against the legacy checkout (read‑only) | ➕ | Proposed NFR‑083, B‑53 |
-| Packaging | **Poetry 2** per service; `musicbox-common` as a path dependency | ✅ (legacy) | Same tool as before; no new learning |
+| Packaging | **Poetry 2** per service; `musicbox-common` as a path dependency | ✅ | Same tool as before; no new learning |
 | Containers | Docker Engine ≥ 24 + Compose v2; multi‑stage Dockerfiles (dev/prod targets) | ✅ | NFR‑001…004 |
 | Gateway | **Nginx** (stable) | ➕ | Single origin, SPA, `/media`, security headers |
 | Optional | Mailpit (email channel), an S3‑compatible adapter (avatars) | 🔷 (AWS SES/S3 named) | Off by default (NFR‑009) |
-| CI | GitHub Actions (no deployment, no secrets) | ✅ (legacy) | NFR‑026 |
+| CI | GitHub Actions (no deployment, no secrets) | ✅ | NFR‑026 |
 
 ## 5. Deliberately **not** used (unnecessary complexity for this project)
 

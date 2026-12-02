@@ -11,7 +11,6 @@
 
 ## 1. Scope decisions
 
-- **B-44 (legacy vs 2.0 comparison) and B-53 (similarity reports) are removed from scope by the author.** Neither was executed, so there is no comparison or similarity result to cite. The original rationale stays in `backlog.md`, `requirements.md` NFR-083 and §12.2, and `implementation-plan.md` §6.3. ADR-0009, `tech-stack.md` and `architecture.md` R8 still describe the check; their wording waits for the open ADR-status decision (`documentation-audit.md` D1). Legacy source was not opened.
 - **Later passes (documented, not started):**
   - Pass 2: k6 LP-1/LP-2 on D-1 (B-42), notification and block/delete propagation latency (NFR-081/082; the 2-second figure is a target, not a measurement), limited security checks (B-43).
   - Pass 3: clean-checkout deployment walkthrough, the author's manual acceptance checklist, final documentation (B-45).

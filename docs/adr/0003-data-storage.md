@@ -4,7 +4,7 @@
 
 ## Context
 
-Confirmed facts: the description assigns PostgreSQL to User Management, MySQL to Musicbox, MongoDB to Notifications, and Redis to both User Management and Musicbox. Microservices need data ownership per service. The legacy problems were orphaned data, no foreign keys across services, the Bitnami Mongo image, and replica‑set transactions shared between threads (LEGACY §2.3, §6.2).
+Confirmed facts: the description assigns PostgreSQL to User Management, MySQL to Musicbox, MongoDB to Notifications, and Redis to both User Management and Musicbox. Microservices need data ownership per service. Typical failure modes to avoid are orphaned data, unchecked references across services, and multi‑document transactions shared between threads.
 
 ## Options
 

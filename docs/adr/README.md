@@ -2,9 +2,9 @@
 
 Format: context → options → decision → consequences. **Status values:** *Proposed* (recommended by Phase 3, waiting for author/supervisor approval) · *Accepted* · *Superseded*.
 
-*Status note (2026-12-01):* ADR‑0001…0009 are implemented in the code but keep the status *Proposed*, because no author or supervisor acceptance is recorded. Changing them to *Accepted* is the author's decision.
+*Status note (2026-12-01):* ADR‑0001…0008 are implemented in the code but keep the status *Proposed*, because no author or supervisor acceptance is recorded. Changing them to *Accepted* is the author's decision.
 
-Each ADR separates **confirmed facts** (taken from `Praca dyplomowa.docx`, `LEGACY.md` or the Phase 2 documents) from **assumptions**.
+Each ADR separates **confirmed facts** (taken from `Praca dyplomowa.docx` or the Phase 2 documents) from **assumptions**.
 
 | ADR | Title | Status | Needs supervisor? |
 |---|---|---|---|
@@ -16,5 +16,4 @@ Each ADR separates **confirmed facts** (taken from `Praca dyplomowa.docx`, `LEGA
 | [0006](0006-musicbrainz-integration.md) | MusicBrainz adapter, caching and offline mode | Proposed | No |
 | [0007](0007-feed-construction.md) | Activity table + keyset pagination for the unified feed | Proposed | No |
 | [0008](0008-local-deployment.md) | One Compose project, gateway, dev/prod stages | Proposed | No |
-| [0009](0009-legacy-code-policy.md) | Legacy code: no copying until authorization; behaviour‑preserving reimplementation | Proposed | Depends on OQ‑01 |
 | [0010](0010-erasure-and-event-replay.md) | Durable deletion guards, outbox anonymization and historical replay | Implemented | No architecture change; retention/evaluation limits remain |

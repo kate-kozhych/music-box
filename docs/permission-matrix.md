@@ -16,7 +16,7 @@
 | **User** | Authenticated, not blocked, role `USER` | Full rights over **own** resources; social interaction with others' visible content |
 | **Admin** | Authenticated, not blocked, role `ADMIN` | Everything a User can do on **own** resources, plus moderation and user management. **No** extra rights over other users' private data or content editing |
 
-There are no other roles. The legacy `MODERATOR` role and group scoping are removed (LEGACY §5 #9–10). *Owner* is a relationship, not a role (§3).
+There are no other roles (no moderator role, no group scoping). *Owner* is a relationship, not a role (§3).
 
 **Blocked accounts** act as nothing at all. Every request with their token gets `401`/`403` (FR‑005), and their public footprint is hidden from non‑Admins (DR‑53).
 
@@ -145,7 +145,7 @@ Rules:
 - impersonate users;
 - block themselves, or block or demote the last active Admin.
 
-Reason: administrative power is limited to what moderation needs (least privilege). Privacy‑sensitive data stays visible only to its owner. This also avoids the legacy email exposure problem (LEGACY §6.1).
+Reason: administrative power is limited to what moderation needs (least privilege). Privacy‑sensitive data stays visible only to its owner.
 
 ---
 
@@ -158,7 +158,7 @@ Reason: administrative power is limited to what moderation needs (least privileg
 | AZ‑03 | A User edits a review they own that an Admin hid | `409 content_hidden`. Deleting it is allowed |
 | AZ‑04 | A request uses an access token issued before the account was blocked | `401`/`403` on that request (no stale window, NFR‑032) |
 | AZ‑05 | A request uses an access token issued before a role change (ADMIN → USER) | Admin endpoints return `403` immediately. *Not testable yet: role change is deferred (B‑26)* |
-| AZ‑06 | A **refresh** token is sent as a Bearer access token | `401` (NFR‑033; legacy defect) |
+| AZ‑06 | A **refresh** token is sent as a Bearer access token | `401` (NFR‑033) |
 | AZ‑07 | A User sends `author_id`, `user_id`, `role` or `is_blocked` in a body | `422 unknown_field`. Never applied |
 | AZ‑08 | A User likes, comments on or replies to content that becomes hidden between page load and submit | `404`; the UI shows "This content is no longer available" |
 | AZ‑09 | A post/review author tries to **edit** someone else's comment on their post | `403` (they may only delete it). *Content‑owner deletion (US‑035 AC2) is deferred; as implemented only the comment's author may delete it* |

@@ -3,21 +3,21 @@
 | Item | Value |
 |---|---|
 | Document | `docs/requirements.md` |
-| Phase | 2 — Product requirements and legacy reuse assessment |
+| Phase | 2 — Product requirements |
 | Version / status | 0.2 — **Draft. Every item marked "Proposed decision" (PD‑xx) needs author/supervisor approval.** Updated after Phase 3 (see the change log below) |
 | Date | 2026‑10‑16 |
 | Companion documents | `docs/permission-matrix.md`, `docs/backlog.md` |
-| Sources (priority order) | (1) Phase 2 task constraints; (2) *Project Context* and *Music‑Oriented Social Network*; (3) `LEGACY.md` (audit of the internship system); (4) public MusicBrainz / Cover Art Archive documentation (retrieved 2026‑10‑16) |
+| Sources (priority order) | (1) Phase 2 task constraints; (2) *Project Context* and *Music‑Oriented Social Network*; (3) public MusicBrainz / Cover Art Archive documentation (retrieved 2026‑10‑16) |
 
-**Change log.** v0.1 (2026‑10‑16): Phase 2 baseline. **v0.2 (2026‑10‑18): aligned with the Phase 3 architecture (three microservices, ADR‑0001…0009) and with the submitted thesis description.** Changed: A‑02; NFR‑002, ‑007, ‑023, ‑026, ‑029, ‑030, ‑031, ‑073, ‑079, ‑080; new NFR‑081…083; DR‑44, DR‑70; FR‑008/US‑006 and FR‑045/US‑031 raised to Must (thesis commitments); US‑009 AC1, US‑014 AC5, US‑036 AC1, US‑039 AC1; PD‑04, PD‑11, PD‑13 decided; LR‑19, LR‑24, LR‑25 and the §10.4 summary. Changed rows are marked *(v0.2)*.
+**Change log.** v0.1 (2026‑10‑16): Phase 2 baseline. **v0.2 (2026‑10‑18): aligned with the Phase 3 architecture (three microservices, ADR‑0001…0008) and with the submitted thesis description.** Changed: A‑02; NFR‑002, ‑007, ‑023, ‑026, ‑029, ‑030, ‑031, ‑073, ‑079, ‑080; new NFR‑081, NFR‑082; DR‑44, DR‑70; FR‑008/US‑006 and FR‑045/US‑031 raised to Must (thesis commitments); US‑009 AC1, US‑014 AC5, US‑036 AC1, US‑039 AC1; PD‑04, PD‑11, PD‑13 decided. Changed rows are marked *(v0.2)*.
 
 **Implementation note (2026-12-01).** This document remains the original requirements specification and is not rewritten to match the code. Items deferred during Phase 3 are listed in `backlog.md` §5 (for example replies FR‑048/US‑034, user search US‑012, artist pages US‑015, favourites US‑007, role change US‑040 AC3 and content‑owner comment deletion US‑035 AC2). Implementation state and evidence are in `backlog.md` §2, `backend-handoff.md` and `documentation-audit.md`.
 
-**Scope of this phase.** This document defines requirements only. It doesn't choose the final architecture or framework (that's Phase 3), and it contains no application code. No legacy source code, tests, configuration or migrations were copied or modified to produce it.
+**Scope of this phase.** This document defines requirements only. It doesn't choose the final architecture or framework (that's Phase 3), and it contains no application code.
 
 **Keywords.** *Must / Should / Could* follow MoSCoW. "Must" items define the MVP acceptance line. "Should" items are planned but can be cut if time runs out (see `docs/backlog.md` §5). "Could" items are optional.
 
-**Identifiers.** `FR‑nnn` functional requirement · `US‑nnn` user story · `NFR‑nnn` non‑functional requirement (our engineering target) · `EXT‑nnn` externally mandated requirement · `DR‑nnn` domain rule · `PD‑nn` proposed decision · `A‑nn` assumption · `OQ‑nn` open question · `LR‑nn` legacy reuse item · `B‑nn` backlog item.
+**Identifiers.** `FR‑nnn` functional requirement · `US‑nnn` user story · `NFR‑nnn` non‑functional requirement (our engineering target) · `EXT‑nnn` externally mandated requirement · `DR‑nnn` domain rule · `PD‑nn` proposed decision · `A‑nn` assumption · `OQ‑nn` open question · `B‑nn` backlog item.
 
 ---
 
@@ -38,8 +38,7 @@ The product **is not** a streaming service. It doesn't play audio and it doesn't
 | G‑1 | A user can document their music taste: rate, review and log albums | US‑019…US‑026 pass their acceptance tests |
 | G‑2 | Users discover music through people they follow | US‑010, US‑030 pass; the feed shows the activity types in DR‑30 |
 | G‑3 | Full local reproducibility | NFR‑001…NFR‑006 |
-| G‑4 | Demonstrable engineering quality for academic evaluation | NFR‑020…NFR‑029, §12 |
-| G‑5 | A coherent design that improves on the legacy system | §10, §12.2 comparison metrics |
+| G‑4 | Demonstrable engineering quality for academic evaluation | NFR‑020…NFR‑029, §11 |
 
 ---
 
@@ -49,10 +48,9 @@ The product **is not** a streaming service. It doesn't play audio and it doesn't
 
 | Stakeholder | Interest |
 |---|---|
-| Author (single developer, thesis candidate) | A feasible scope; a working, testable system; reuse of their own know‑how within the allowed limits |
-| Thesis supervisor / examiners | Academic clarity, measurable evaluation, proper handling of the legacy code restrictions |
+| Author (single developer, thesis candidate) | A feasible scope; a working, testable system |
+| Thesis supervisor / examiners | Academic clarity, measurable evaluation |
 | End users (demo personas) | Log and share their music taste; interact socially |
-| Former internship organisation (owner of the legacy code) | Legacy source code isn't distributed or published without permission |
 | MusicBrainz / MetaBrainz Foundation, Cover Art Archive | The API is used within its rate limits, identification and licence rules (EXT‑001…EXT‑007) |
 
 ### 2.2 System roles (exactly three)
@@ -64,8 +62,6 @@ The product **is not** a streaming service. It doesn't play audio and it doesn't
 | **Admin** | An authenticated, non‑blocked account with role `ADMIN`. It has every User capability on **its own** resources, plus moderation and user‑management actions | Created by the bootstrap command (US‑040) or promoted by another Admin |
 
 *Owner* isn't a role. It's a relationship between a User or Admin and a resource they created (see `docs/permission-matrix.md` §3).
-
-The legacy `MODERATOR` role and group‑scoped moderation are dropped (LEGACY §5 #9–10, §7.3). See LR‑08 and LR‑09.
 
 ---
 
@@ -99,12 +95,12 @@ These features are **excluded**. They must not show up in the backlog as MVP wor
 | Spotify synchronisation (scrobbling, library import) | Needs OAuth with a third party, API terms and background sync. Out of thesis scope | The catalog module sits behind a metadata‑provider port. Diary entries have a `source` field (fixed to `manual` in the MVP) |
 | Personalised recommendation algorithms | Needs a lot of data to evaluate. The MVP feed is chronological by design | Activity data (ratings, diary, follows) is stored relationally and could feed a recommender later. The feed query is isolated in its own module |
 | Real‑time chat / direct messages | Needs WebSockets, presence and moderation. A different product area | Notifications are polled. A push channel could later replace polling without changing the notification model |
-| Groups and user‑created communities | Not in the brief. The legacy groups added complexity without value (LEGACY §7.3) | None needed. Follows are user‑to‑user |
+| Groups and user‑created communities | Not in the brief. Groups add complexity without clear value | None needed. Follows are user‑to‑user |
 | Native mobile apps | One developer; the responsive web covers mobile | A documented REST/OpenAPI contract that other clients could use |
 | Commercial monetisation | Non‑commercial thesis. MusicBrainz terms change for commercial use (EXT‑003) | None |
 | Production‑scale cloud infrastructure (Kubernetes, autoscaling, CDN, multi‑region) | Not needed for a local thesis demo; heavy operational work | Stateless backend container and 12‑factor configuration. Optional AWS adapters are allowed (NFR‑009), never required |
 
-Also excluded (not in the brief, though common in social networks or present in the legacy system): reposts/quotes, hashtags, @mentions, image or video posts, private accounts and follow requests, blocking or muting other users, user reports and a report queue, email notifications, track‑level ratings, lists/collections, user‑created catalog entries, legacy **pages**, **groups**, **tags as free‑form labels**, and **scheduled auto‑unblock**. Password reset by email is a *Could* (FR‑012) and isn't part of the MVP acceptance line.
+Also excluded (not in the brief, though common in social networks): reposts/quotes, hashtags, @mentions, image or video posts, private accounts and follow requests, blocking or muting other users, user reports and a report queue, email notifications, track‑level ratings, lists/collections, user‑created catalog entries, **pages**, **groups**, **tags as free‑form labels**, and **scheduled auto‑unblock**. Password reset by email is a *Could* (FR‑012) and isn't part of the MVP acceptance line.
 
 ---
 
@@ -316,9 +312,9 @@ Each FR is verified through the acceptance criteria of the user stories in the l
   1. *Given* a valid, unused refresh token, *when* the client calls refresh, *then* `200` with a new access + refresh pair, and the old refresh token is revoked.
   2. *Given* a refresh token that was already used (rotated), *when* it's presented again, *then* `401`. *Should:* the whole token family of that session is revoked (reuse detection).
   3. *Given* an expired, malformed or wrongly signed token, *then* `401`.
-  4. *Given* a **refresh** token is sent as a Bearer **access** token to any protected endpoint, *then* `401` (fixes LEGACY §6.1 🔴).
+  4. *Given* a **refresh** token is sent as a Bearer **access** token to any protected endpoint, *then* `401`.
   5. *Given* I'm logged in, *when* I log out, *then* `204`, my refresh token is revoked, and a later refresh with it returns `401`.
-  6. *Given* an Admin blocks my account or I delete it, *when* I make my next request with a still‑valid access token, *then* `401`/`403` (FR‑005). There's no stale‑permission window (fixes LEGACY §3.3).
+  6. *Given* an Admin blocks my account or I delete it, *when* I make my next request with a still‑valid access token, *then* `401`/`403` (FR‑005). There's no stale‑permission window.
   7. *Given* my access token expired while I was using the frontend, *when* a request fails with `401`, *then* the frontend refreshes once and retries the request. If the refresh fails, it sends me to the login page and keeps the URL I was trying to reach.
 - **Dependencies:** US‑002.
 - **Edge cases:** two browser tabs refreshing at the same time. One succeeds; the other must re‑read the new token instead of looping (frontend single‑flight refresh). Logging out with an already revoked token → `204` (idempotent).
@@ -387,7 +383,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Acceptance criteria**
   1. *Given* I confirm with my password, *then* `204`. *(v0.2)* In Identity, in one transaction, my account is tombstoned, my tokens are revoked (effective on my next request) and the avatar file is removed. My ratings, reviews, diary entries, posts, comments, likes, follows, favourites and notifications (sent and received) are hidden as soon as the deletion event is processed (≤ 2 s p95) and physically deleted within ≤ 60 s (DR‑70, NFR‑081).
   2. *Given* a wrong password, *then* `403` and nothing is deleted.
-  3. *Given* I'm the **last active Admin**, *then* `409` with `code=last_admin` (preserves the legacy rule, LEGACY §2.1).
+  3. *Given* I'm the **last active Admin**, *then* `409` with `code=last_admin`.
   4. *Given* other users replied to my comments, *then* my comments are deleted and their replies remain, attached to a "[deleted]" placeholder (DR‑52).
   5. *Given* deletion succeeded, *then* my username becomes available again only after it's no longer referenced (in the MVP it's released immediately).
 - **Dependencies:** US‑003; all content modules (cascade behaviour).
@@ -402,7 +398,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Story:** As a user, I want to follow and unfollow other listeners, so that my feed shows the people whose taste I care about.
 - **Acceptance criteria**
   1. *Given* I don't follow user B, *when* I follow B, *then* `204`, B's follower count goes up by one, and B gets one `FOLLOW` notification (DR‑40).
-  2. *Given* I already follow B, *when* I follow again, *then* `204`, nothing changes and **no** new notification is created (idempotent; legacy behaviour preserved, LEGACY §2.2).
+  2. *Given* I already follow B, *when* I follow again, *then* `204`, nothing changes and **no** new notification is created (idempotent).
   3. *Given* I follow B, *when* I unfollow, *then* `204` and the count goes down by one. Unfollowing someone I don't follow → `204` with no change.
   4. *Given* I try to follow myself, *then* `422` with `code=self_follow`.
   5. *Given* B doesn't exist or is blocked, *then* `404`.
@@ -705,7 +701,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
   5. Guest → `401`.
   6. The UI updates optimistically and rolls back if the request fails, announcing the result to screen readers.
 - **Dependencies:** US‑020, US‑027, US‑033.
-- **Edge cases:** liking my own content is allowed and doesn't notify anyone. Concurrent double‑like → one row (unique constraint; fixes the broken legacy `Like` model, LEGACY §6.2).
+- **Edge cases:** liking my own content is allowed and doesn't notify anyone. Concurrent double‑like → one row (unique constraint).
 
 #### US‑033 — Comment on a post or review
 - **Area:** Interactions · **Role:** User · **Priority:** Must · **Covers:** FR‑047
@@ -800,7 +796,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 
 #### US‑040 — Bootstrap and manage Admins
 - **Area:** User management / deployment · **Role:** Developer (bootstrap), Admin (promotion) · **Priority:** Must (bootstrap) / Should (promotion) · **Covers:** FR‑058, FR‑059
-- **Story:** As the operator, I want a first Admin created from configuration, and Admins able to promote others, so that no manual database edits are needed (fixes LEGACY §2.1 "Admin bootstrap ❌").
+- **Story:** As the operator, I want a first Admin created from configuration, and Admins able to promote others, so that no manual database edits are needed.
 - **Acceptance criteria**
   1. *Given* `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, *when* the bootstrap/seed command runs, *then* an Admin with those credentials exists. Running it again changes nothing (idempotent), and the password is never printed.
   2. *Given* the variables are missing, *then* the command exits non‑zero with a clear message and no account is created.
@@ -902,89 +898,89 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 
 ## 7. Product Behaviour and Domain Rules
 
-All rules are **proposed MVP defaults** that need approval. The proposed decisions with real alternatives are summarised as PD‑xx in §11.2. The "Legacy" column compares each rule with the legacy behaviour described in `LEGACY.md`: **Preserved** (same business rule, reimplemented), **Changed**, or **New**.
+All rules are **proposed MVP defaults** that need approval. The proposed decisions with real alternatives are summarised as PD‑xx in §10.2.
 
 ### 7.1 Accounts and identity
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑01 | Username: 3–30 characters from `a–z`, `0–9` and `_`; unique case‑insensitively; stored in lower case; **immutable** after registration (PD‑02) | Changed: legacy allowed changes and had no documented format (LEGACY §2.1) |
-| DR‑02 | Email: valid format, ≤ 254 characters, unique case‑insensitively, **private** (only the owner sees it) | Preserved uniqueness; changed visibility (legacy exposed it via an internal endpoint, LEGACY §6.1) |
-| DR‑03 | Password: 8–128 characters with at least one upper‑case letter, one lower‑case letter and one digit | **Preserved** (LEGACY §2.1 policy), plus an upper bound |
-| DR‑04 | Login identifier: username **or** email | **Preserved** (phone login was documented but never existed, LEGACY §1.4) |
-| DR‑05 | Profile fields: display name (1–50), bio (0–300), avatar, favourites. No name/surname split, no phone number, no group | Changed (LEGACY §7.3) |
-| DR‑06 | Access token ≤ 30 min; refresh token 7 days, rotated on each use, revocable; logout revokes it. Account status and role are checked on **every** request | Preserved lifetimes and rotation; **added** logout and request‑time checks in all modules (LEGACY §6.1 🔴) |
-| DR‑07 | Roles: `USER`, `ADMIN`. Signup always creates `USER`. There must always be ≥ 1 active `ADMIN` | Preserved "signup always USER" and "last admin protected"; removed `MODERATOR` |
+| ID | Rule |
+|---|---|
+| DR‑01 | Username: 3–30 characters from `a–z`, `0–9` and `_`; unique case‑insensitively; stored in lower case; **immutable** after registration (PD‑02) |
+| DR‑02 | Email: valid format, ≤ 254 characters, unique case‑insensitively, **private** (only the owner sees it) |
+| DR‑03 | Password: 8–128 characters with at least one upper‑case letter, one lower‑case letter and one digit |
+| DR‑04 | Login identifier: username **or** email |
+| DR‑05 | Profile fields: display name (1–50), bio (0–300), avatar, favourites. No name/surname split, no phone number, no group |
+| DR‑06 | Access token ≤ 30 min; refresh token 7 days, rotated on each use, revocable; logout revokes it. Account status and role are checked on **every** request |
+| DR‑07 | Roles: `USER`, `ADMIN`. Signup always creates `USER`. There must always be ≥ 1 active `ADMIN` |
 
 ### 7.2 Catalog
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑20 | **Album** = a MusicBrainz release group with primary type `Album` or `EP`. Secondary types (live, compilation, soundtrack, …) are stored and displayed, and are allowed | New |
-| DR‑21 | Diary dates must satisfy 1900‑01‑01 ≤ `listened_on` ≤ server date + 1 day | New |
-| DR‑22 | Release dates are stored with their precision (`YYYY`, `YYYY‑MM` or `YYYY‑MM‑DD`) and displayed at that precision | New |
-| DR‑23 | Catalog data is **read‑only** for Users and Admins in the MVP. Only the import/refresh process writes it. No manual album creation, editing or merging | New |
-| DR‑24 | **External metadata unavailable:** (a) locally stored albums/artists keep working in full; (b) search returns local results with `external_status="unavailable"`; (c) opening an unstored MBID returns `503 catalog_unavailable` with `Retry-After`; (d) a failed refresh keeps the stale data; (e) readiness doesn't depend on MusicBrainz; (f) no partial records are written (one transaction per import) | New. Contrast with the legacy system, where any external failure (S3/SES) broke the feature (LEGACY §4.5) |
-| DR‑25 | **Duplicates:** MBID is unique for albums, artists and genres (database constraint). Imports are upserts by MBID. Search merges local and external results by MBID. Different editions/pressings are one Album, because release groups are used rather than releases (PD‑12). Albums without an MBID can't exist in the MVP, so name‑based duplicates can't happen. If MusicBrainz merges two MBIDs, the redirect target becomes canonical. Merging two existing local rows is out of scope and documented as a known limitation | New |
-| DR‑26 | Artwork: the Cover Art Archive release‑group front‑image URL (250/500 px) is stored and served to the browser. Images aren't re‑hosted in live mode. Missing art → a placeholder. Offline mode uses bundled thumbnails or the placeholder | New. The legacy system used S3 for page images (LEGACY §5 #16) |
-| DR‑27 | Genres come from MusicBrainz genre data and aren't created by users. At most 10 genres per album are kept (highest vote count first) | Changed: legacy tags were free‑form and global (LEGACY §5 #17) |
+| ID | Rule |
+|---|---|
+| DR‑20 | **Album** = a MusicBrainz release group with primary type `Album` or `EP`. Secondary types (live, compilation, soundtrack, …) are stored and displayed, and are allowed |
+| DR‑21 | Diary dates must satisfy 1900‑01‑01 ≤ `listened_on` ≤ server date + 1 day |
+| DR‑22 | Release dates are stored with their precision (`YYYY`, `YYYY‑MM` or `YYYY‑MM‑DD`) and displayed at that precision |
+| DR‑23 | Catalog data is **read‑only** for Users and Admins in the MVP. Only the import/refresh process writes it. No manual album creation, editing or merging |
+| DR‑24 | **External metadata unavailable:** (a) locally stored albums/artists keep working in full; (b) search returns local results with `external_status="unavailable"`; (c) opening an unstored MBID returns `503 catalog_unavailable` with `Retry-After`; (d) a failed refresh keeps the stale data; (e) readiness doesn't depend on MusicBrainz; (f) no partial records are written (one transaction per import) |
+| DR‑25 | **Duplicates:** MBID is unique for albums, artists and genres (database constraint). Imports are upserts by MBID. Search merges local and external results by MBID. Different editions/pressings are one Album, because release groups are used rather than releases (PD‑12). Albums without an MBID can't exist in the MVP, so name‑based duplicates can't happen. If MusicBrainz merges two MBIDs, the redirect target becomes canonical. Merging two existing local rows is out of scope and documented as a known limitation |
+| DR‑26 | Artwork: the Cover Art Archive release‑group front‑image URL (250/500 px) is stored and served to the browser. Images aren't re‑hosted in live mode. Missing art → a placeholder. Offline mode uses bundled thumbnails or the placeholder |
+| DR‑27 | Genres come from MusicBrainz genre data and aren't created by users. At most 10 genres per album are kept (highest vote count first) |
 
 ### 7.3 Ratings, reviews and diary
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑10 | **One rating per user per album** (unique constraint). Re‑rating overwrites it. The rating is the user's *current* opinion | New |
-| DR‑11 | Scale **0.5–5.0 in steps of 0.5** (10 levels; can be stored as an integer 1–10). No zero rating; "no rating" = no row | New |
-| DR‑12 | A diary entry may carry a **rating snapshot**. **Creating** a diary entry with a rating also sets the user's current album rating to that value. **Editing or deleting** a diary entry never changes the current album rating | New |
-| DR‑13 | Album aggregates (average to one decimal place, count, distribution) include only ratings by non‑blocked users | New |
-| DR‑14 | **One review per user per album.** A review **can exist without a rating**. It shows the author's *current* rating if one exists. Length: 1–5000 characters | New |
-| DR‑15 | Deleting a review doesn't delete the rating. Deleting a rating doesn't delete the review | New |
-| DR‑16 | **Several diary entries per album are allowed**, including on the same day. An entry is a *re‑listen* if the same user has an earlier entry (by `listened_on`, then `created_at`) for that album. This is computed on read and not stored | New |
-| DR‑17 | Diary entries have `visibility` = `public` (default) or `private` (Should). Notes: 0–1000 characters | New |
-| DR‑18 | **Rating vs review vs diary entry.** A *rating* answers "what do I think of this album now?" (one, current, mutable). A *review* answers "what do I want to say about it?" (one per album, text). A *diary entry* answers "when did I listen to it and how did I feel then?" (many, dated, a snapshot) | New |
+| ID | Rule |
+|---|---|
+| DR‑10 | **One rating per user per album** (unique constraint). Re‑rating overwrites it. The rating is the user's *current* opinion |
+| DR‑11 | Scale **0.5–5.0 in steps of 0.5** (10 levels; can be stored as an integer 1–10). No zero rating; "no rating" = no row |
+| DR‑12 | A diary entry may carry a **rating snapshot**. **Creating** a diary entry with a rating also sets the user's current album rating to that value. **Editing or deleting** a diary entry never changes the current album rating |
+| DR‑13 | Album aggregates (average to one decimal place, count, distribution) include only ratings by non‑blocked users |
+| DR‑14 | **One review per user per album.** A review **can exist without a rating**. It shows the author's *current* rating if one exists. Length: 1–5000 characters |
+| DR‑15 | Deleting a review doesn't delete the rating. Deleting a rating doesn't delete the review |
+| DR‑16 | **Several diary entries per album are allowed**, including on the same day. An entry is a *re‑listen* if the same user has an earlier entry (by `listened_on`, then `created_at`) for that album. This is computed on read and not stored |
+| DR‑17 | Diary entries have `visibility` = `public` (default) or `private` (Should). Notes: 0–1000 characters |
+| DR‑18 | **Rating vs review vs diary entry.** A *rating* answers "what do I think of this album now?" (one, current, mutable). A *review* answers "what do I want to say about it?" (one per album, text). A *diary entry* answers "when did I listen to it and how did I feel then?" (many, dated, a snapshot) |
 
 ### 7.4 Posts, feed and interactions
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑30 | **Feed item types:** `POST`, `REVIEW`, `RATING`, `DIARY` (public entries only). The home feed includes items by followed users **and by the viewer**. The explore feed includes all non‑blocked users. Excluded: hidden content, private content, content by blocked users. Comments and likes are **not** feed items in the MVP | Preserved: the chronological "content of followed sources" principle (LEGACY §2.2 `/feed/`). Changed: followed *users* rather than *pages*; multiple item types |
-| DR‑31 | **No duplicate activity.** A rating set as part of creating a review or a diary entry doesn't produce a separate `RATING` item. A standalone rating produces one `RATING` item when it's first created. Later changes update its displayed value but don't move it. If the user later writes a review for the same album, the `RATING` item is removed (the review now carries the rating). Removing the rating removes its `RATING` item | New |
-| DR‑32 | Posts: 1–500 characters, plain text, optionally attached to **one** album. No images, mentions, hashtags or reposts | Changed: legacy posts belonged to pages and had a `reply_to` field (LEGACY §2.2) |
-| DR‑33 | Feed and lists are ordered by `created_at` (then `id`). Edits don't bump an item's position. Restored (un‑hidden) items return to their original position | Preserved: "newest first" (LEGACY §2.2) |
-| DR‑34 | Feed pagination: keyset cursor, default 20, maximum 50 | Changed: legacy used page numbers with a fixed size of 30 |
-| DR‑46 | **Likeable:** posts, reviews, comments. **Commentable:** posts, reviews. Diary entries and ratings are neither, in the MVP | Changed: legacy likes were designed for posts only and never worked (LEGACY §6.2) |
-| DR‑47 | One like per user per target (unique constraint). Like and unlike are idempotent. Liking your own content is allowed | Preserved intent of the legacy unique (post, user) constraint; fixes the broken ID type |
-| DR‑51 | Comments: 1–1000 characters. Replies are **one level deep**. A reply to a reply attaches to the same top‑level comment. A reply must belong to the same target as its parent | Changed: legacy `reply_to` had no depth or target rules (LEGACY §6.2) |
-| DR‑52 | Deleting a comment that has replies leaves a "[deleted]" placeholder. Otherwise the comment is removed completely | New |
+| ID | Rule |
+|---|---|
+| DR‑30 | **Feed item types:** `POST`, `REVIEW`, `RATING`, `DIARY` (public entries only). The home feed includes items by followed users **and by the viewer**. The explore feed includes all non‑blocked users. Excluded: hidden content, private content, content by blocked users. Comments and likes are **not** feed items in the MVP |
+| DR‑31 | **No duplicate activity.** A rating set as part of creating a review or a diary entry doesn't produce a separate `RATING` item. A standalone rating produces one `RATING` item when it's first created. Later changes update its displayed value but don't move it. If the user later writes a review for the same album, the `RATING` item is removed (the review now carries the rating). Removing the rating removes its `RATING` item |
+| DR‑32 | Posts: 1–500 characters, plain text, optionally attached to **one** album. No images, mentions, hashtags or reposts |
+| DR‑33 | Feed and lists are ordered by `created_at` (then `id`). Edits don't bump an item's position. Restored (un‑hidden) items return to their original position |
+| DR‑34 | Feed pagination: keyset cursor, default 20, maximum 50 |
+| DR‑46 | **Likeable:** posts, reviews, comments. **Commentable:** posts, reviews. Diary entries and ratings are neither, in the MVP |
+| DR‑47 | One like per user per target (unique constraint). Like and unlike are idempotent. Liking your own content is allowed |
+| DR‑51 | Comments: 1–1000 characters. Replies are **one level deep**. A reply to a reply attaches to the same top‑level comment. A reply must belong to the same target as its parent |
+| DR‑52 | Deleting a comment that has replies leaves a "[deleted]" placeholder. Otherwise the comment is removed completely |
 
 ### 7.5 Notifications
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑40 | **Triggers:** `FOLLOW` (someone follows you); `LIKE` (someone likes your post, review or comment); `COMMENT` (someone comments on your post or review); `REPLY` (someone replies to your comment). **Nothing else** triggers a notification in the MVP. In particular: no notifications for ratings, diary entries, new posts by people you follow, or moderation actions (the author sees moderation banners in place) | Preserved concept: "new follower" notification (LEGACY §3.2). Changed: in‑app instead of email; more types |
-| DR‑41 | No self‑notifications | New |
-| DR‑42 | **De‑duplication:** at most one notification per (recipient, actor, type, target). Repeating follow/unfollow or like/unlike doesn't create another one | Preserved idea: legacy notified only on the *first* follow (LEGACY §2.2) |
-| DR‑43 | One action creates at most one notification per recipient (for example, a reply on your own review whose parent comment is also yours → one `REPLY`, not `REPLY` + `COMMENT`) | New |
-| DR‑44 | *(v0.2)* The action that triggers a notification writes an integration event to its service's **transactional outbox** in the same transaction. The event is relayed through RabbitMQ to the Notification Service, which creates the notification idempotently (ADR‑0004) | Changed: the legacy pipeline (Celery → RabbitMQ → MongoDB → SES) had no outbox, undeclared queues and silent loss (LEGACY §2.3, §3.3) |
-| DR‑45 | Notifications are deleted together with their target or actor account. Retention limit: none in the MVP | New |
+| ID | Rule |
+|---|---|
+| DR‑40 | **Triggers:** `FOLLOW` (someone follows you); `LIKE` (someone likes your post, review or comment); `COMMENT` (someone comments on your post or review); `REPLY` (someone replies to your comment). **Nothing else** triggers a notification in the MVP. In particular: no notifications for ratings, diary entries, new posts by people you follow, or moderation actions (the author sees moderation banners in place) |
+| DR‑41 | No self‑notifications |
+| DR‑42 | **De‑duplication:** at most one notification per (recipient, actor, type, target). Repeating follow/unfollow or like/unlike doesn't create another one |
+| DR‑43 | One action creates at most one notification per recipient (for example, a reply on your own review whose parent comment is also yours → one `REPLY`, not `REPLY` + `COMMENT`) |
+| DR‑44 | *(v0.2)* The action that triggers a notification writes an integration event to its service's **transactional outbox** in the same transaction. The event is relayed through RabbitMQ to the Notification Service, which creates the notification idempotently (ADR‑0004) |
+| DR‑45 | Notifications are deleted together with their target or actor account. Retention limit: none in the MVP |
 
 ### 7.6 Visibility, moderation and privacy
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑50 | **All profiles are public.** Posts, reviews, ratings, public diary entries, comments, follower/following lists and album pages are readable by Guests. Only the home feed, notifications and all writes require authentication | Changed: every legacy Musicbox endpoint required authentication (LEGACY §2.2) |
-| DR‑53 | **Blocked users:** can't authenticate. Their profile and content return `404` to non‑Admins, and their ratings are excluded from aggregates, until they're unblocked. Nothing is deleted | Changed: legacy blocked *pages*, with date‑based auto‑unblock (LEGACY §5 #24) |
-| DR‑54 | **Hidden content:** visible only to its author (with a banner) and to Admins. It's excluded from feeds, lists, counts and search. It can be restored. Hidden content can't be liked, commented on or edited | Changed, as above |
-| DR‑55 | **Private data** = email, password hash, tokens, notifications, private diary entries, and failed‑login records. **Admins can't read private data of other users** through any API. Admin lists show only the public profile plus account status, role and creation date | New (addresses the LEGACY §6.1 email leak) |
-| DR‑56 | Moderation actions are recorded (actor, target, action, reason, timestamp) and readable by Admins | New. Legacy only stored a flag |
+| ID | Rule |
+|---|---|
+| DR‑50 | **All profiles are public.** Posts, reviews, ratings, public diary entries, comments, follower/following lists and album pages are readable by Guests. Only the home feed, notifications and all writes require authentication |
+| DR‑53 | **Blocked users:** can't authenticate. Their profile and content return `404` to non‑Admins, and their ratings are excluded from aggregates, until they're unblocked. Nothing is deleted |
+| DR‑54 | **Hidden content:** visible only to its author (with a banner) and to Admins. It's excluded from feeds, lists, counts and search. It can be restored. Hidden content can't be liked, commented on or edited |
+| DR‑55 | **Private data** = email, password hash, tokens, notifications, private diary entries, and failed‑login records. **Admins can't read private data of other users** through any API. Admin lists show only the public profile plus account status, role and creation date |
+| DR‑56 | Moderation actions are recorded (actor, target, action, reason, timestamp) and readable by Admins |
 
 ### 7.7 Data lifecycle and pagination
 
-| ID | Rule | Legacy |
-|---|---|---|
-| DR‑60 | All lists are paginated. Default page size 20 (diary 30), maximum 50. Feeds and comment threads use cursors. Admin lists may use offset pagination | Preserved: pagination with whitelisted sorting (LEGACY §2.1 admin list) |
-| DR‑70 | *(v0.2)* Deleting an account is atomic and immediate in Identity (tombstone, tokens revoked). An `identity.user.deleted` event makes Core and Notification hide and then delete everything the user owns (batched, ≤ 60 s), recalculate the affected aggregates, and keep other users' replies under "[deleted]" placeholders | Changed: legacy deletion left orphaned data in other services (LEGACY §3.3) |
-| DR‑71 | Timestamps are stored in UTC (timezone‑aware) and displayed in the viewer's local time zone | Changed: legacy mixed naive and aware datetimes (LEGACY §6.2) |
+| ID | Rule |
+|---|---|
+| DR‑60 | All lists are paginated. Default page size 20 (diary 30), maximum 50. Feeds and comment threads use cursors. Admin lists may use offset pagination |
+| DR‑70 | *(v0.2)* Deleting an account is atomic and immediate in Identity (tombstone, tokens revoked). An `identity.user.deleted` event makes Core and Notification hide and then delete everything the user owns (batched, ≤ 60 s), recalculate the affected aggregates, and keep other users' replies under "[deleted]" placeholders |
+| DR‑71 | Timestamps are stored in UTC (timezone‑aware) and displayed in the viewer's local time zone |
 
 ---
 
@@ -1011,7 +1007,7 @@ Unless the Source column says **External**, every NFR is a **proposed engineerin
 | NFR‑004 | Automatic migrations | 0 manual SQL steps. Migrations apply automatically at start (or via a one‑off service started by the same command) | Clean‑start test. CI migration test (NFR‑074) | Must |
 | NFR‑005 | Seed data | An idempotent seed (US‑045) in ≤ 60 s. Documented demo credentials | Run twice in CI; assert counts are unchanged after the second run | Must |
 | NFR‑006 | Setup documentation | The README covers prerequisites, setup, start/stop/reset, seed, test commands, ports, and the variables in `.env.example` (each with a comment). 100 % of variables read by the code appear in `.env.example` | A script compares settings fields with `.env.example`; reviewed during the clean‑machine walkthrough | Must |
-| NFR‑007 | Infrastructure footprint | *(v0.2)* **One** Compose project with ≤ 11 long‑running containers in the default profile, no external networks, no cloud services, and only the gateway port published. Compared with ≈ 11 containers in **three** coupled projects + 2 mandatory AWS services in the legacy system (LEGACY §6.5) | `docker compose ps` count in the evaluation report | Should |
+| NFR‑007 | Infrastructure footprint | *(v0.2)* **One** Compose project with ≤ 11 long‑running containers in the default profile, no external networks, no cloud services, and only the gateway port published | `docker compose ps` count in the evaluation report | Should |
 | NFR‑008 | Host portability | Runs on macOS and Linux (x86‑64 and arm64). Windows via WSL2 is documented but best‑effort | Walkthrough on ≥ 2 host OS / architecture combinations | Should |
 | NFR‑009 | Optional cloud adapters | If AWS (for example S3 for avatars) is used, it's behind a configuration switch that's off by default, and the system stays fully functional without it | Config test: default settings contain no cloud endpoints | Could |
 
@@ -1028,7 +1024,7 @@ Unless the Source column says **External**, every NFR is a **proposed engineerin
 | NFR‑016 | Externally dependent operations | Not gated, because they depend on a third party. Measured and reported: live search and album import latency (p50/p95 over ≥ 30 manual samples), with the request budget capped at 8 s (NFR‑063) | Measurement log | Could |
 | NFR‑017 | Frontend payload | Initial JavaScript ≤ 300 KB gzip. Lighthouse Performance ≥ 80 (mobile emulation, production build, local server) for the feed and album pages | Build report; Lighthouse CI or manual run | Could |
 
-*How performance is measured:* the D‑1 generator seeds a dedicated database. The stack runs in production mode (no debug, no auto‑reload, ≥ 2 worker processes). k6 scripts run LP‑1/LP‑2. Server‑side request durations from the structured logs (NFR‑071) are compared with client‑side numbers. Each scenario is run 3 times and the median p95 is reported. Hardware, versions and Docker resources are recorded. Results are compared before and after index optimisation, which is a thesis experiment (§12.3).
+*How performance is measured:* the D‑1 generator seeds a dedicated database. The stack runs in production mode (no debug, no auto‑reload, ≥ 2 worker processes). k6 scripts run LP‑1/LP‑2. Server‑side request durations from the structured logs (NFR‑071) are compared with client‑side numbers. Each scenario is run 3 times and the median p95 is reported. Hardware, versions and Docker resources are recorded. Results are compared before and after index optimisation, which is a thesis experiment (§11.2).
 
 ### 8.4 Quality and testing
 
@@ -1050,17 +1046,17 @@ Unless the Source column says **External**, every NFR is a **proposed engineerin
 | ID | Description | Target / threshold | Verification | Priority |
 |---|---|---|---|---|
 | NFR‑030 | Password storage | *(v0.2)* Argon2id (decided, ADR‑0002). Passwords and hashes are never returned by the API or logged | Unit test of the hasher configuration; API response schema tests; log scan in tests | Must |
-| NFR‑031 | Token management | Access token ≤ 30 min; refresh token ≤ 7 days, rotated on each use, stored server‑side as a hash or identifier so it can be revoked; logout revokes it; a reused rotated token is rejected. *(v0.2)* Access tokens signed with EdDSA (Ed25519) by Identity only and verified elsewhere via JWKS; refresh tokens are opaque values stored as hashes. A maintained JWT library: PyJWT (not `python-jose`, LEGACY §6.1) | Integration tests for US‑003 | Must |
+| NFR‑031 | Token management | Access token ≤ 30 min; refresh token ≤ 7 days, rotated on each use, stored server‑side as a hash or identifier so it can be revoked; logout revokes it; a reused rotated token is rejected. *(v0.2)* Access tokens signed with EdDSA (Ed25519) by Identity only and verified elsewhere via JWKS; refresh tokens are opaque values stored as hashes. A maintained JWT library: PyJWT (not `python-jose`) | Integration tests for US‑003 | Must |
 | NFR‑032 | Request‑time account checks | A blocked or deleted account, or a changed role, takes effect on the **next** request (0 s stale window) | Integration tests US‑003 AC6, US‑039 AC2, US‑040 AC4 | Must |
 | NFR‑033 | Token type enforcement | Refresh tokens are rejected as access tokens and vice versa | Integration test | Must |
 | NFR‑034 | Input validation | 100 % of request bodies and query parameters are validated server‑side against explicit schemas with length limits. Unknown fields are rejected. Request body size ≤ 1 MB (≤ 2 MB for avatar uploads) | Schema tests; fuzz‑style negative tests for each endpoint group | Must |
 | NFR‑035 | Ownership checks | Every mutating endpoint checks ownership or role on the server. Object IDs are UUIDs (not guessable sequences) | Covered by NFR‑022 | Must |
-| NFR‑036 | Secrets handling | No secrets in the repository or images. `.env` is git‑ignored. The application refuses to start if `JWT_SECRET` (or equivalent) is missing or < 32 bytes; there's **no hard‑coded fallback** (LEGACY §6.1). Debug mode is off by default | A start‑up test with missing secrets; a secret scan (for example gitleaks) in CI | Must |
+| NFR‑036 | Secrets handling | No secrets in the repository or images. `.env` is git‑ignored. The application refuses to start if `JWT_SECRET` (or equivalent) is missing or < 32 bytes; there's **no hard‑coded fallback**. Debug mode is off by default | A start‑up test with missing secrets; a secret scan (for example gitleaks) in CI | Must |
 | NFR‑037 | Common web vulnerabilities (OWASP Top 10:2021) | SQL injection: only parameterised ORM/queries. XSS: all user text rendered as text (no `innerHTML`, no Markdown in the MVP) plus a Content‑Security‑Policy without `unsafe-inline` scripts. CSRF: if cookies carry credentials, `SameSite=Lax/Strict` plus a CSRF token or custom‑header check. CORS: an explicit origin allowlist. Headers: `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` | Header tests; XSS payload tests on all text fields; OWASP ZAP baseline scan against the local stack with 0 high findings | Must |
 | NFR‑038 | Brute‑force protection | Login: 5 failures per identifier + IP within 15 min → `429` for 15 min. Registration: ≤ 10 per IP per hour | Integration test | Should |
 | NFR‑039 | Upload safety | Allowlist JPEG/PNG/WebP checked by magic bytes; ≤ 2 MB; file names generated by the server; stored outside the web root, or served with `Content-Type` from the allowlist and `Content-Disposition` | Negative tests (oversized file, wrong type, path traversal name) | Should |
 | NFR‑040 | Dependency hygiene | 0 known *high/critical* vulnerabilities in direct dependencies at each milestone release (pip‑audit / npm audit or equivalent); lockfiles committed | CI audit job report | Should |
-| NFR‑041 | Log hygiene | Logs never contain passwords, tokens, password hashes or full SQL parameter dumps (fixes LEGACY §6.1 "SQL echo"). Emails appear only in authentication audit events, if at all | A log‑capture test that asserts the absence of the test password and token strings | Must |
+| NFR‑041 | Log hygiene | Logs never contain passwords, tokens, password hashes or full SQL parameter dumps. Emails appear only in authentication audit events, if at all | A log‑capture test that asserts the absence of the test password and token strings | Must |
 | NFR‑042 | Privacy of API responses | Public and Admin endpoints never return the fields listed as private in DR‑55 | Response schema snapshot tests | Must |
 | NFR‑043 | Account enumeration | Login errors are identical for unknown user and wrong password. Registration doesn't confirm existing emails (US‑001 AC6) | Integration test | Should |
 
@@ -1104,15 +1100,14 @@ These requirements implement the external obligations in §9.1.
 | NFR‑074 | Migrations | Versioned schema migrations under version control. CI applies all migrations to an empty database and checks the models match the schema (no pending autogeneration) | CI job | Must |
 | NFR‑075 | API contract | An OpenAPI 3.x document generated from code and checked into the repository; the frontend API client is generated from it; CI fails if the committed spec is out of date | CI diff check | Should |
 | NFR‑076 | Health endpoints | Liveness and readiness per US‑046 | Integration test | Should |
-| NFR‑077 | Reproducible environment | Dependency lockfiles for backend and frontend; Docker base images pinned to a minor version; one supported runtime version per language (fixes the LEGACY §6.3 mix of 3.11 and 3.13) | Review; CI builds from lockfiles | Must |
+| NFR‑077 | Reproducible environment | Dependency lockfiles for backend and frontend; Docker base images pinned to a minor version; one supported runtime version per language | Review; CI builds from lockfiles | Must |
 | NFR‑078 | Documentation | README; ADRs for every major decision (≥ 6, Phase 3); ERD; C4 context/container diagrams; API docs; test and evaluation report | Document checklist at the M7 milestone | Must |
 | NFR‑079 | Transactional consistency | *(v0.2)* Each use case that writes several rows **within a service** (for example review + rating + activity; like + counter + outbox event) is atomic. Changes that cross services use the transactional outbox and idempotent consumers. 0 partial writes and 0 lost events under injected failure | Integration tests with forced exceptions | Must |
-| NFR‑080 | Referential integrity | *(v0.2)* Every relationship **inside a service's database** is a foreign key with an explicit `ON DELETE` rule (or, in MongoDB, a unique index where applicable). Every uniqueness rule in §7 is a database constraint. References across services are UUIDs kept consistent by events (fixes the unchecked string IDs of LEGACY §2.2) | Schema review; constraint tests | Must |
+| NFR‑080 | Referential integrity | *(v0.2)* Every relationship **inside a service's database** is a foreign key with an explicit `ON DELETE` rule (or, in MongoDB, a unique index where applicable). Every uniqueness rule in §7 is a database constraint. References across services are UUIDs kept consistent by events | Schema review; constraint tests | Must |
 | NFR‑081 | Projection freshness *(new, v0.2)* | Identity → Core/Notification projection lag p95 ≤ 2 s; account status change effective on authentication immediately (Redis) | Timestamp difference between `occurred_at` and projection update, measured in B‑52 | Should |
 | NFR‑082 | Notification delay *(new, v0.2)* | Notification visible p95 ≤ 2 s after the triggering action; delivered after recovery if Notification or RabbitMQ was down | B‑52 scenarios | Should |
-| NFR‑083 | Independence from legacy code *(new, v0.2)* | 0 cross‑repository clones of ≥ 50 tokens between the new code and a read‑only export of the legacy code, excluding listed framework‑generated files | jscpd report per milestone (B‑53, `implementation-plan.md` §6.3) | ~~Must~~ Removed: the author dropped the B‑53 check on 2026-12-02; not verified |
 
-**Total: 72 NFRs** (Must 45 · Should 23 · Could 4; numbered NFR‑001…NFR‑083 with gaps between groups; v0.2) plus **7 externally mandated requirements** (EXT‑001…EXT‑007).
+**Total: 72 NFRs** (Must 44 · Should 23 · Could 4 · 1 reported only; numbered NFR‑001…NFR‑082 with gaps between groups; v0.2) plus **7 externally mandated requirements** (EXT‑001…EXT‑007).
 
 ---
 
@@ -1147,82 +1142,9 @@ Sources were checked on 2026‑10‑16: MusicBrainz API documentation, "Rate Lim
 
 ---
 
-## 10. Legacy Functionality Reuse Assessment
+## 10. Assumptions and Unresolved Decisions
 
-### 10.1 Basis and method
-
-- **Evidence:** `LEGACY.md` only (audit of `innowise-project` = User Service, `innowise-musicbox` = Musicbox Service, `innowise-notifications` = Notification Service, all on the `develop` branch). The frontend repository isn't available (LEGACY §0.1), so no frontend reuse can be assessed. Section references (e.g. "L§2.1") point to `LEGACY.md`.
-- **Unit of assessment:** a feature or module, not a whole service.
-- **Two separate questions per item:**
-  1. **Technical suitability.** Would the existing implementation be a good starting point for the new requirements? Classified as *Reuse with some changes*, *Reuse with adaptation*, *Reimplement independently* or *Remove*.
-  2. **Permission.** Is copying or adapting the source code allowed? Per *Project Context* and L§7.5, the code was written during an internship and **is not authorised for public distribution**. The internship agreement terms are unknown (L Appendix A). **Permission status for every code item is therefore "⏳ Not established".**
-- **Rule applied:** when permission isn't established, a technically reusable item is marked **"Candidate — pending authorization"**, and the **effective plan** is an *independent implementation that keeps the legacy behaviour/business rule with the changes listed* ("behaviour‑preserving reimplementation"). This follows the instruction to recommend implementation with some changes when permissions are unclear, and *Project Context*: "the new application should have an independently designed architecture and implementation, but there should not be too much changes to the main logic". **Pending authorization isn't approval:** no legacy file is copied, adapted, or opened side by side while writing new code (L§7.5 recommended process).
-
-### 10.2 What may be used, by category
-
-| Category (L§7.5) | Examples relevant to 2.0 | Use in Musicbox 2.0 |
-|---|---|---|
-| **1. General engineering knowledge** | Layered/hexagonal design, repository and use‑case patterns, JWT access + refresh rotation, `jti` revocation, bcrypt/Argon2, RBAC, idempotent follow via a unique constraint, whitelisted sorting, health checks, DLQ/outbox concepts, CI with service containers | **Free to apply.** Describe it in the thesis in your own words, with literature references |
-| **2. Functional behaviour that can be reimplemented independently** | "Login by username or email", the password policy, "last admin can't delete themselves", "notify only on first follow", "feed = newest content of followed sources", "admin list with filter/sort/paginate" | **Reimplemented from this specification** (the business rules are restated in §7 in our own words) |
-| **3. Existing source code that could be reused** | Use cases, schemas and security handlers in the User Service; Django models and views in the Musicbox Service | **Candidate only — pending authorization (OQ‑01).** Not used unless written permission is obtained |
-| **4. Restricted material — don't copy** | All legacy source files, tests, Dockerfiles, Compose files, CI workflows, migrations, READMEs, schema examples, env/queue/container names, and excerpts of any of these in the thesis | **Never copied** into the new repository or thesis materials. The thesis can include architecture diagrams *you've drawn yourself*, plus measurements and prose descriptions |
-
-### 10.3 Reuse assessment table
-
-Legend. **Tech** = technical classification. **Perm** = permission status. **Plan** = effective recommendation. Effort: S ≤ 1 day, M ≈ 2–3 days, L ≈ 4–6 days (single developer). "Adapt" is the estimated effort *if* authorization were granted and the code adapted; "Rebuild" is the effort of independent implementation from this specification.
-
-| ID | Feature | Legacy Repository/Module | Existing Functionality | Recommendation | Required Changes | Adapt vs Rebuild Effort | Restrictions/Risks |
-|---|---|---|---|---|---|---|---|
-| LR‑01 | Registration | User Service — `application/use_cases/auth/signup_use_case.py`, `presentation/schemas/auth_schema.py` (L§2.1, L§5 #1) | Signup with username, email, password, name, surname, phone, `group_id`; password policy; uniqueness; role forced to USER ✅ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently, preserving the policy, uniqueness and "always USER" rules → US‑001 | Drop phone, group_id and name/surname (→ display name); lowercase/immutable username format; generic email conflict; reject unknown fields; fix the application → presentation import (L§2.1 layering) | Adapt S · Rebuild S–M | Self‑assigned `group_id` and enumeration issues (L§6.1); layering violations; candidate pending authorization |
-| LR‑02 | Login and access tokens | User Service — `auth/login_use_case.py`, `security/jwt_handler.py`, `security/password_handler.py` (L§2.1, L§3.1) | Login by username/email; bcrypt; HS256 JWT with `sub`, `role`, `group_id`, `type`, `jti`, `exp`; access 30 min / refresh 7 days ✅ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently with the same token model → US‑002 | Replace `python-jose` with a maintained library; drop the `group_id` claim; enforce `type` everywhere; generic credential errors; rate limiting; fix the return‑type mismatch (L§6.2) | Adapt S · Rebuild M | `python-jose` maintenance risk (L§6.1, §6.3); the second JWT implementation in the Musicbox Service is **unsuitable** (accepts refresh tokens, L§6.1 🔴) |
-| LR‑03 | Refresh rotation, revocation, logout | User Service — `auth/refresh_token_use_case.py`, `security/jwt_blacklist.py`, `cache/redis_client.py`, `dependencies/auth_dependencies.py` (L§2.1) | Rotation with Redis `jti` blacklist (TTL); per‑request DB load and blocked check in the User Service only; **no logout** ❌ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently; keep rotation and revocation, add logout and reuse detection → US‑003 | Store revocations in a database table (Redis optional); one auth dependency for the whole monolith with request‑time status/role checks | Adapt M · Rebuild M | Legacy stale‑permission window across services (L§3.3) disappears in a single backend |
-| LR‑04 | Password reset | User Service + Notification Service — `auth/reset_password_use_case.py`, `security/reset_token_handler.py`, reset consumer (L§2.1, §2.3) | Only the first half: sends a link; token not stored; no confirm endpoint ⚠️ | **Remove** from MVP (FR‑012 Could). If added later: reimplement independently | Hashed, expiring, single‑use token; confirm endpoint; local mail catcher | Adapt M (incomplete) · Rebuild M | Enumeration via 404 (L§6.1); hard‑coded link domain; SES dependency |
-| LR‑05 | Own profile view/update | User Service — `user/get_user_profile_use_case.py`, `user/update_user_profile_use_case.py`, `api/user_router.py` (L§2.1, L§5 #6) | `GET/PATCH /user/me` with uniqueness checks ✅ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently → US‑004, US‑005 | Public profile by username; music fields (bio, favourites, stats); immutable username; remove email change; merge the duplicated self/admin update logic (L§6.4) | Adapt S · Rebuild S–M | `UserResponse.group` bug (L§6.2) not carried over |
-| LR‑06 | Delete own account | User Service — `user/delete_own_account_use_case.py` (L§2.1) | Deletes the account, avatar and current token; last admin protected; no cross‑service cleanup ⚠️ | **Tech:** Reimplement independently · **Perm:** n/a · **Plan:** Reimplement; preserve the "last admin" rule → US‑009 | Cascade deletion of all owned content in one transaction (DR‑70); revoke all tokens | Adapt M · Rebuild S | Legacy left orphaned data (L§3.3) |
-| LR‑07 | Avatar upload/delete | User Service — `user/upload_avatar_use_case.py`, `storage/s3_service.py`, `storage/s3_client.py` (L§2.1, L§5 #8) | MIME + extension + size validation; S3 storage; returns a raw S3 key ✅/⚠️ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently behind a storage port with a local adapter → US‑006 | Local filesystem/volume adapter by default (S3 optional, NFR‑009); magic‑byte sniffing; return a usable URL | Adapt S–M · Rebuild S | Mandatory AWS dependency (L§4.5); avatar config format bug (L§6.2) |
-| LR‑08 | Roles | User + Musicbox — `domain/enums/user_roles.py`, `infrastructure/database/models/user.py`, `musicbox/enums.py` (L§5 #9, L§6.4) | `USER/MODERATOR/ADMIN`, defined three times | **Reimplement independently** (trivial) · **Remove** `MODERATOR` | Single enum `USER/ADMIN`; one authorization guard | Adapt S · Rebuild S | Duplication (L§6.4) |
-| LR‑09 | Groups and group‑scoped moderation | User + Musicbox — `models/group.py`, `group_repository_impl.py`, `musicbox/permissions.py` (L§5 #10) | Many‑to‑one groups; no API; cascade deletes users ⚠️ | **Remove** | — | — | Cascade bug (L§6.2); `None == None` moderator scope (L§6.1) |
-| LR‑10 | Admin user list (filter/sort/paginate) | User Service — `admin/list_users_use_case.py`, `repositories/user_repository_impl.py:104‑166` (L§2.1, L§5 #11) | Filters, whitelisted sorting, pagination, moderator scoping ✅ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently; preserve the whitelist‑sort pattern → US‑039 AC1, US‑012 | Filters: username prefix, role, status; remove group scoping; remove private fields from responses (DR‑55); one shared filter builder (fixes the duplication in L§6.4) | Adapt S · Rebuild S–M | Duplicated filter logic between list and count (L§6.4) |
-| LR‑11 | Admin update / block user | User Service — `admin/update_user_by_id_use_case.py` (L§2.1, L§5 #12) | Admin PATCH including `role`, `group_id`, `is_blocked` ✅ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently as explicit actions (block/unblock/change role) → US‑039, US‑040 | Separate endpoints with a reason and an audit record (DR‑56); self‑block and last‑admin guards; content hidden while blocked | Adapt S · Rebuild S–M | Legacy didn't enforce the block in the Musicbox Service (L§6.1 🔴) |
-| LR‑12 | Admin bootstrap | — (missing ❌, L§2.1) | First admin had to be promoted by SQL | **New functionality** | Bootstrap command from env (US‑040) | Rebuild S | — |
-| LR‑13 | Health check | User Service — `health_check_use_case.py`, `api/health_router.py` (L§5 #13) | DB/Redis/RabbitMQ status + version ✅ | **Tech:** Reuse with some changes · **Perm:** ⏳ · **Plan:** Reimplement independently (a few lines; framework feature) → US‑046 | Database only; liveness/readiness split; MusicBrainz reported but not gating | Adapt S · Rebuild S | Negligible |
-| LR‑14 | Internal email lookup endpoint | User Service — `GET /user/internal/{id}/email` (L§5 #14) | Unauthenticated email lookup ⚠️ | **Remove** | — | — | 🔴 Email leak (L§6.1) |
-| LR‑15 | Pages (CRUD, images, page tags) | Musicbox Service — `pages/models.py`, `pages/views.py`, `pages/serializers.py` (L§5 #15–16) | Channels owned by users that hold posts ✅ | **Remove** (artist pages are new and derived from the catalog, US‑015) | — | — | Unnecessary indirection (L§7.2) |
-| LR‑16 | Tags → genres | Musicbox Service — `tags/*` (L§5 #17) | Global, user‑created tags; name search only ✅ | **Reimplement independently** as read‑only MusicBrainz genres (DR‑27) | Source from MusicBrainz; many‑to‑many with albums/artists | Adapt M · Rebuild S | Ungoverned tag creation (L§5 #17) |
-| LR‑17 | Follow / unfollow | Musicbox Service — `pages/views.py:63‑97`, `pages/models.py:22‑32` (L§2.2, L§5 #21) | Idempotent page follow, unique (page, user); notification on first follow ✅ | **Tech:** Reimplement independently (adaptation ≈ rewrite: different target, framework‑bound views, string user IDs) · **Plan:** Reimplement; **preserve** idempotency, the unique constraint and first‑follow‑only notification → US‑010 | User → user with FKs; no self‑follow; notification in‑transaction; no synchronous HTTP inside the request | Adapt M · Rebuild S | Synchronous call to the User Service inside the request (L§3.2) |
-| LR‑18 | Followers list | Musicbox Service — `pages/views.py:100‑109` (L§5 #22) | Owner/admin‑only list of user ID strings ✅ | **Reimplement independently** → US‑011 | Public lists of both followers and following; profile data; cursor pagination | Adapt S · Rebuild S | — |
-| LR‑19 | Posts CRUD | Musicbox Service — `posts/models.py`, `posts/views.py`, `posts/serializers.py` (L§2.2, L§5 #18) | Create on page (owner only), PATCH/DELETE by owner/admin/moderator; **no GET** ⚠️ | **Tech:** Reuse with adaptation *(v0.2: Django was chosen, ADR‑0002, but the page‑centric model keeps the reuse value low)* · **Perm:** ⏳ · **Plan:** Reimplement independently; preserve the "owner edits/deletes" rule → US‑027…US‑029 | Author = user (no page); optional album; length limits; detail/list endpoints; admin *hide* instead of admin *edit/delete* | Adapt M · Rebuild S–M | Business logic in views (L§6.7); Django 4.2 out of support (L§6.3) |
-| LR‑20 | Replies (`reply_to`) → comments | Musicbox Service — `posts/models.py:9‑15` (L§5 #19) | Self‑FK without listing or depth rules ⚠️ | **Reimplement independently** as a comments model (DR‑51) → US‑033…US‑035 | Separate comment entity on posts/reviews; one‑level replies; placeholders on deletion | Adapt M · Rebuild M | Missing rules (L§6.2) |
-| LR‑21 | Likes | Musicbox Service — `posts/models.py:23‑33` (L§5 #20) | Model only; `user_id` integer can't store UUIDs ❌ | **Reimplement independently** → US‑032 | Several target types (posts, reviews, comments) with a uniqueness rule; endpoints; notifications | Adapt — (nothing working) · Rebuild M | 🔴 Broken type (L§6.2) |
-| LR‑22 | Feed generation and pagination | Musicbox Service — `pages/views.py:130‑143` (L§2.2, L§5 #23) | Posts from followed, non‑blocked pages, newest first; page‑number pagination ✅ | **Reimplement independently**; **preserve** the chronological principle → US‑030, US‑031 | Several item types (DR‑30/31); keyset cursor; index design; performance target NFR‑010 | Adapt M (single type only) · Rebuild L | Single content type; no cursor; untested (L§6.6) |
-| LR‑23 | Page blocking + scheduled auto‑unblock | Musicbox Service — `pages/views.py:111‑127`, `pages/tasks.py`, Celery Beat (L§5 #24) | Block page with optional date; daily unblock job ⚠️ | **Remove** (replaced by content hide/restore and user block, US‑038/039; no scheduler) | — | — | Self‑block bug and permanent blocks (L§6.1, §6.2) |
-| LR‑24 | Notification pipeline | Musicbox (Celery task) → RabbitMQ → Notification Service (MongoDB, SES) (L§2.3, L§3.2, L§5 #25) | Email to page owner on first follow; reset‑password email ⚠️ | *(v0.2)* **Redesign as the Notification Service** (in‑app, RabbitMQ + MongoDB) and **reimplement independently** (DR‑40…45) → US‑036, US‑037 | Outbox + topic exchange + idempotent consumer; per‑recipient documents with a dedupe key; read state; polling; email optional | Adapt L (3 services, fragile) · Rebuild M | Queue‑name mismatch, silent loss, thread‑shared session (L§3.3, §6.2) |
-| LR‑25 | Notification persistence / sent tracking | Notification Service — `mongo_repository.py`, `domain/entities/*` (L§5 #26) | Message document with `sent_at` ✅ | **Reimplement independently** (concept → `read_at`) | *(v0.2)* MongoDB kept (thesis stack), per‑recipient documents, no multi‑document transactions | Adapt M · Rebuild S | The legacy replica‑set transaction setup is avoided |
-| LR‑26 | Dead‑letter queue / retries | Notification Service — `rabbitmq_consumer.py:40‑59` (L§5 #27) | DLQ only for the follower queue; no retry counter ⚠️ | **Remove** (thesis discussion only) | — | — | README claims don't match the code (L§1.4) |
-| LR‑27 | Error handling and validation | User Service — domain exceptions mapped to HTTP codes, Pydantic schemas, shared validators (L§2.1, L§6.4) | Per‑router mapping; duplicated validators ✅/⚠️ | **Tech:** Reuse with adaptation · **Perm:** ⏳ · **Plan:** Reimplement independently as one central RFC 9457 handler (NFR‑070) | Central mapping; stable error codes; one validator per rule | Adapt S · Rebuild S | Duplication (L§6.4) |
-| LR‑28 | Settings / configuration | All — pydantic‑settings, `os.environ` + dotenv (L§4.3) | Env‑based config; import‑time instantiation; hard‑coded JWT fallback ⚠️ | **Reimplement independently** | One typed settings object loaded at start‑up (not at import); fail fast; new variable names (L§7.5: don't reuse names verbatim) | Adapt S · Rebuild S | 🔴/🟠 JWT fallback, DEBUG default true (L§6.1) |
-| LR‑29 | Logging | All — `print()` in places, inconsistent setup (L§6.7) | Unstructured ⚠️ | **Reimplement independently** (NFR‑071) | JSON logs, request ID, no SQL echo | Rebuild S | SQL echo leaks hashes (L§6.1) |
-| LR‑30 | OpenAPI documentation | User (FastAPI auto docs), Musicbox (drf‑spectacular) (L§5 #28) | Auto‑generated docs ✅ | **Reuse with some changes** — of the *framework capability*, which needs no legacy code (category 1) | Committed spec, generated client (NFR‑075) | S | None |
-| LR‑31 | CI workflows | All — `.github/workflows/ci.yml` ×3 (L§4.2, L§5 #29) | Lint → tests with service containers ✅ | **Reimplement independently** (category 4: config files restricted); keep the *practice* | One pipeline; type check, coverage gate, migration check, E2E | Adapt S · Rebuild S | Secret‑dependent CI in Musicbox (L§4.2) |
-| LR‑32 | Docker Compose / Dockerfiles | All — 3 compose files, 3 Dockerfiles (L§4.1, L§5 #30) | Three coupled projects; external network; manual migrations; `sleep 30` ⚠️ | **Reimplement independently** (restricted files; architecture differs) | One compose file; health checks; auto migrations; no fixed container names; new names | Adapt M · Rebuild M | Start‑order and network coupling (L§6.5) |
-| LR‑33 | Legacy automated tests | All — `tests/` (L§0.2, L§6.6) | 73 test functions in total | **Reimplement independently.** Use L§6.6 (the missing‑test list) and L§6.1–6.2 (the bug list) as *ideas for regression test cases* written from this specification | — | Rebuild (part of each item) | Restricted material (category 4) |
-| LR‑34 | Frontend | Not present (L§0.1) | ❌ | **New functionality** | — | Rebuild L (several items) | Nothing to assess |
-| LR‑35 | Catalog, ratings, reviews, diary, MusicBrainz client | — (L§5 #31, L§7.4) | Never existed ❌ | **New functionality** | — | Rebuild L | External API constraints (§9) |
-
-### 10.4 Summary
-
-- **Potentially suitable for reuse (technically), all ⏳ pending authorization:** the User Service identity stack — registration (LR‑01), login/JWT (LR‑02), refresh rotation (LR‑03), profile (LR‑05), avatar validation (LR‑07), admin list/update (LR‑10, LR‑11), error/validation handling (LR‑27). These are the best‑quality parts of the legacy system (Clean Architecture, integration‑tested, L§2.1). Posts CRUD (LR‑19) would only be a candidate if Django were chosen. **Current plan for all of them: behaviour‑preserving independent reimplementation.**
-- **Need significant redesign (concept kept, model changed):** follow (page → user, LR‑17), posts (page‑bound → author‑bound, LR‑19), replies → comments (LR‑20), feed (one type → several, LR‑22), notifications (email pipeline → in‑app table, LR‑24/25), moderation (page blocking → content hide + user block, LR‑11/23), tags → genres (LR‑16).
-- **Better implemented independently regardless of permission:** likes (broken, LR‑21), the Musicbox JWT authentication (insecure, L§6.1), settings (LR‑28), logging (LR‑29), CI/Compose (LR‑31/32, restricted and structurally different), account deletion (LR‑06), feed (LR‑22).
-- **Unnecessary legacy features (Remove):** groups and moderator scoping (LR‑09), the `MODERATOR` role (LR‑08), the internal email endpoint (LR‑14), pages and page images (LR‑15), page blocking with auto‑unblock (LR‑23), mandatory AWS SES/S3 and the second Redis *(v0.2: RabbitMQ, Celery and MongoDB are kept as part of the thesis stack, with a new design, LR‑24…26)*, password reset in the MVP (LR‑04), phone number login/field.
-- **Unresolved technical or ownership questions:** OQ‑01 (internship agreement: may code be adapted, privately or at all? may the thesis *describe* the legacy system?), OQ‑02 (backend framework, which decides whether LR‑19 is even technically adaptable), OQ‑03 (whether Redis is kept for rate limiting/revocation), and L Appendix A (historic `.env` values, the missing frontend). None of these blocks Phase 3. OQ‑01 blocks any code adaptation.
-- **Estimated effect on effort.** Under the current plan (no code reuse), legacy analysis saves effort mainly in **specification and test design**: the identity, social and admin rules and their edge cases are already known, and L§6 gives a ready list of pitfalls and regression tests. Estimated saving: **≈ 4–6 developer‑days** of the backlog (≈ 88.5–117 days in v0.2, `docs/backlog.md` §6). If OQ‑01 were resolved positively (Identity uses FastAPI, as the legacy User Service did, ADR‑0002), adapting LR‑01/02/03/05/07/10/11/27 could save a further **≈ 3–5 days** (compare the Adapt and Rebuild columns). That's modest, because most of the 2.0 scope (catalog, ratings, reviews, diary, feed, frontend) has no legacy counterpart. Don't schedule work that depends on that saving.
-
----
-
-## 11. Assumptions and Unresolved Decisions
-
-### 11.1 Assumptions
+### 10.1 Assumptions
 
 | ID | Assumption | Impact if wrong |
 |---|---|---|
@@ -1238,16 +1160,15 @@ Legend. **Tech** = technical classification. **Perm** = permission status. **Pla
 | A‑10 | MusicBrainz first‑release dates are imprecise, so diary dates aren't validated against them | — |
 | A‑11 | "Album reviews or updates from artists" in the product concept refers to **user** reviews about artists' albums. Verified artist accounts aren't part of the MVP | Would need a new role, contradicting the 3‑role constraint |
 | A‑12 | "Discover users through their musical interests" is met in the MVP by public profiles, follower lists, user search and the explore feed. Taste‑matching is a future extension (it's a recommendation feature) | — |
-| A‑13 | The instruction "if reuse permissions are unclear, recommend implementation with some changes" is read as: **implement independently, preserving the legacy business behaviour with the listed changes** (no code copying) | If code adaptation was meant, OQ‑01 must first be answered positively |
 
-### 11.2 Proposed decisions requiring approval
+### 10.2 Proposed decisions requiring approval
 
 | ID | Decision | Proposed default | Main alternative |
 |---|---|---|---|
 | PD‑01 | Profile visibility | All profiles public (DR‑50) | Private accounts with follow requests (more work, out of scope) |
 | PD‑02 | Username mutability | Immutable | Editable, with redirects for old URLs |
 | PD‑03 | Email conflict on signup | Generic `registration_conflict` | Explicit "email taken" (better UX, enables enumeration) |
-| PD‑04 | Token transport | **Decided (ADR‑0005):** access token in memory; opaque refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`, with a custom‑header CSRF check | Both tokens in the JSON body (like the legacy system), stored by the SPA |
+| PD‑04 | Token transport | **Decided (ADR‑0005):** access token in memory; opaque refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`, with a custom‑header CSRF check | Both tokens in the JSON body, stored by the SPA |
 | PD‑05 | Rating scale | 0.5–5.0, step 0.5 | 1–10 integers; or 1–5 whole stars |
 | PD‑06 | Ratings per album | One current rating per user per album | Rating only inside diary entries |
 | PD‑07 | Reviews per album | One per user per album; may be unrated | Several reviews, each tied to a diary entry (Letterboxd model) |
@@ -1263,11 +1184,10 @@ Legend. **Tech** = technical classification. **Perm** = permission status. **Pla
 | PD‑17 | Admin view of email | Not visible (DR‑55) | Visible to Admins for account support |
 | PD‑18 | Password reset | Not in the MVP (Could) | Include, with a mail catcher container |
 
-### 11.3 Open questions
+### 10.3 Open questions
 
 | ID | Question | Owner | Blocks |
 |---|---|---|---|
-| OQ‑01 | Does the internship agreement allow (a) private adaptation of the legacy code, (b) describing the legacy architecture in the thesis, and (c) publishing comparison metrics? | Author ↔ former employer/supervisor | Any code adaptation (backlog B‑00). The thesis legacy chapter's level of detail |
 | OQ‑02 | ~~Backend framework~~ **Resolved (v0.2, ADR‑0002):** Django/DRF for Core, FastAPI for Identity and Notification | — | — |
 | OQ‑03 | ~~Redis~~ **Resolved (v0.2, ADR‑0003/0005):** one shared Redis, partitioned by owner (auth state, Celery broker, cache, limiter) | — | — |
 | OQ‑04 | Exact demo hardware (HW‑REF) for evaluation | Author | NFR‑010 baseline |
@@ -1278,9 +1198,9 @@ Legend. **Tech** = technical classification. **Perm** = permission status. **Pla
 
 ---
 
-## 12. Academic Evaluation and Verification
+## 11. Academic Evaluation and Verification
 
-### 12.1 Verification methods
+### 11.1 Verification methods
 
 | Area | Method | Pass criterion | Evidence produced |
 |---|---|---|---|
@@ -1295,34 +1215,7 @@ Legend. **Tech** = technical classification. **Perm** = permission status. **Pla
 | Maintainability | Module boundary check, cyclomatic complexity (for example radon/lizard), dependency count, LOC per module, ADR completeness | NFR‑028, NFR‑029, NFR‑078 | Metrics table |
 | Usability (optional) | ≤ 30‑min task‑based sessions with ≥ 5 participants, SUS questionnaire | NFR‑057 | Anonymised results |
 
-### 12.2 Legacy vs 2.0 comparison (thesis discussion)
-
-*Scope change (2026-12-02): the author removed this comparison (B‑44) from the final phase. It was not measured; the table below is the original plan, not a result.*
-
-The comparison uses **measurements and your own descriptions** only. No legacy code, tests or configuration are reproduced. Legacy figures come from `LEGACY.md`, or from re‑running the legacy stack *privately* if OQ‑01 allows it.
-
-| Dimension | Legacy baseline (LEGACY.md) | 2.0 measurement |
-|---|---|---|
-| Deployable services / containers | 3 services, ≈ 11 containers + 2 AWS services (L§6.5) | NFR‑007 count |
-| Databases / brokers | PostgreSQL + MySQL + MongoDB, 2× Redis, RabbitMQ (L§1.2) | Count |
-| Setup steps to a running system | ≈ 8 manual steps with ordering constraints (L§4.7) | NFR‑001 count and time |
-| Works without cloud credentials | No (avatars, images, email fail, L§4.5) | NFR‑003 result |
-| Frameworks / runtimes | FastAPI + Django; Python 3.11 + 3.13 | Count |
-| Duplicated cross‑cutting logic | JWT ×2, roles ×3, broker clients ×3, S3 ×2 (L§6.4) | Count (target 1 each) |
-| Known high‑severity issues | 5 🔴 (L§6.1–6.2) | Regression tests that prove each issue class is absent |
-| Referential integrity across user data | None across services (L§2.2) | FK coverage (NFR‑080) |
-| Test functions / system‑level tests | 73 / 0 E2E (L§0.2, L§6.6) | Counts, coverage |
-| Feature completeness vs own README | Several mismatches (L§1.4) | Story pass rate |
-
-Discussion topics this supports:
-
-- **Architectural improvements:** consolidating 3 services into one deployable, and what was lost or gained (independent scaling vs consistency, operability and testability).
-- **Reuse vs reimplementation trade‑offs:** this §10 matrix, the reasons for independent implementation (ownership, quality and model mismatch), and the measured effort compared with the estimates.
-- **Reducing unnecessary service boundaries:** the synchronous email lookup, the broker pipeline and stale permissions (L§3.3) compared with in‑process calls and transactional notifications.
-- **Maintainability and testability:** layering rules enforced by tooling; integration tests on a real database; E2E coverage the legacy system never had.
-- **Domain change to music:** the new entities (album, artist, genre, rating, review, diary) and how the generic social core (follows, posts, likes, comments, feed) was generalised to several content types.
-
-### 12.3 Experiments sized for a local thesis
+### 11.2 Experiments sized for a local thesis
 
 1. **Feed strategy:** p95 of the read‑time feed query with (a) no extra indexes, (b) composite indexes, and (c) optionally a fan‑out activity table, all on D‑1 and LP‑1.
 2. **Scaling with follow count:** feed p95 for users following 10, 50 and 500 accounts.
@@ -1331,15 +1224,15 @@ Discussion topics this supports:
 
 No experiment needs real user traffic, thousands of real users, or cloud infrastructure.
 
-### 12.4 Known limitations (to be reported)
+### 11.3 Known limitations (to be reported)
 
 The load generator and system run on the same machine. Synthetic data distributions are simplified. Live MusicBrainz latency isn't controllable, so it isn't gated. There's no horizontal scaling evaluation. Accessibility is audited by the developer rather than by an expert or users with disabilities (unless OQ‑05 requires that). Catalog coverage is limited to what's been imported or bundled in fixtures. Duplicate local albums can't be merged (DR‑25).
 
 ---
 
-## 13. Traceability and Quality Checks
+## 12. Traceability and Quality Checks
 
-### 13.1 Capability coverage
+### 12.1 Capability coverage
 
 | Capability | FR | US | Backlog | Covered |
 |---|---|---|---|---|
@@ -1357,19 +1250,15 @@ The load generator and system run on the same machine. Synthetic data distributi
 | C11 Responsive frontend | FR‑060…062 | US‑041…043 | B‑32…B‑39 | ✅ |
 | C12 Local deployment | FR‑063…066 | US‑044…047 | B‑01…B‑04, B‑40 | ✅ |
 
-### 13.2 Quality check results
+### 12.2 Quality check results
 
 | # | Check | Result |
 |---|---|---|
-| 1 | All 12 MVP capabilities covered | ✅ §13.1 |
+| 1 | All 12 MVP capabilities covered | ✅ §12.1 |
 | 2 | Every important FR has acceptance criteria | ✅ Every FR maps to ≥ 1 story with Given/When/Then criteria, except FR‑012 (Could, deliberately deferred) |
-| 3 | Consistency between requirements, permissions and backlog | ✅ Permission‑matrix rows reference the stories; backlog items reference the stories and LR IDs |
+| 3 | Consistency between requirements, permissions and backlog | ✅ Permission‑matrix rows reference the stories; backlog items reference the stories |
 | 4 | NFRs measurable | ✅ Every NFR has a numeric or binary threshold and a verification method |
 | 5 | Excluded features not accidentally included | ✅ §3.2. Outbound "listen on" links (FR‑028, Could) are links only, with no streaming or sync |
 | 6 | External‑API‑dependent requirements identified | ✅ §9.2 |
-| 7 | Unresolved decisions marked | ✅ §11.2 (PD‑01…18), §11.3 (OQ‑01…08) |
+| 7 | Unresolved decisions marked | ✅ §10.2 (PD‑01…18), §10.3 (OQ‑02…08) |
 | 8 | Scope realistic | ⚠️ *(v0.2)* With the microservice architecture and up‑front deferrals: ≈ 88.5–117 days against ≈ 85–95 days capacity (A‑01, unconfirmed). Fits only near the lower estimates; end‑of‑M1 checkpoint and fallback in backlog §4 and ADR‑0001 §6 |
-| 9 | LEGACY.md actively considered | ✅ §7 "Legacy" column, §10 (35 items), §12.2 |
-| 10 | Technical suitability separated from permission | ✅ §10.1, with separate Tech/Perm/Plan fields in §10.3 |
-| 11 | Reuse opportunities reflected in the backlog | ✅ Backlog "Approach" column and gate B‑00 |
-| 12 | No unnecessary rewrites and no unsuitable legacy architecture preserved | ✅ Business rules preserved (§7); microservices, broker, Mongo, Celery and groups removed (§10.4) |

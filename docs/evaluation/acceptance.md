@@ -57,7 +57,6 @@ Run on the final code unless stated. "Fresh" means a new Compose project with em
 - Performance targets NFR-010…015 (k6 LP-1/LP-2 not written or run); only the single-user timings in §1 exist.
 - Security checks of B-43 (ZAP baseline, dependency audit, secret scan); security relies on the automated permission and auth tests.
 - WCAG 2.2 AA beyond the automated axe subset and the B-39 checks; no screen-reader test.
-- Legacy comparison (B-44) and similarity reports (B-53): removed from scope by the author, not executed.
 - ADRs remain "Proposed" pending the author's decision.
 
 **Evaluation tools:** D-1 synthetic albums carry generated identifiers, so their MusicBrainz attribution link leads nowhere; load D-1 only into a separate benchmark project. D-1 has no historical notifications.

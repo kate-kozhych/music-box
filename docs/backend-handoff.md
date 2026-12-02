@@ -66,7 +66,7 @@ Fresh dependency-image builds failed downloading packages from `files.pythonhost
 ## Remaining work and decisions
 
 - M1 checkpoint: actual effort/capacity inputs are absent. AI-assisted development must not be cut to the old manual estimate solely to satisfy a guessed schedule.
-- M7: full cross-service demo seed/D-1 generator, k6 LP-1/LP-2, feed and catalog latency, deletion/notification p95, browser E2E/accessibility, security/retention audit, similarity evidence and clean-machine thesis validation remain. Catalog fixtures and functional smoke are not the full D-1/demo dataset.
+- M7: full cross-service demo seed/D-1 generator, k6 LP-1/LP-2, feed and catalog latency, deletion/notification p95, browser E2E/accessibility, security/retention audit and clean-machine thesis validation remain. Catalog fixtures and functional smoke are not the full D-1/demo dataset.
 - Historical rating/diary feed provenance is heuristic. Event replay requires retained outbox rows and creates unread notifications at replay time. Privacy retention beyond Identity profile outbox anonymization remains as described in ADR-0010.
 - *Resolved (2026-12-01):* ~~Existing stale clients and mixed frontend CI/Makefile hunks must be reconciled in the frontend task, without disabling contract checks.~~ The clients were regenerated and contract checks remain enabled.
 - Existing stopped `mbm4*`/`mbm5*` projects were reported by the previous task. This task does not remove their volumes or use broad Docker pruning. Test project `mbhandoff20261126` belongs only to this follow-up.

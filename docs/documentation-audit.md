@@ -5,7 +5,7 @@
 | Date | 2026-12-01 |
 | Code state compared | branch `feat/frontend-accounts-catalog` at `f5edb47` (30 commits ahead of `origin/main` `0fc9903`), plus `compose.yaml`, `compose.dev.yaml`, `gateway/`, `Makefile`, `.github/workflows/ci.yml` and `contracts/openapi/*.json` |
 | Scope | `README.md`; every file under `docs/` (requirements, permission matrix, architecture, ADRs, diagrams, API and database design, backlog, implementation plan, tech stack, diploma alignment, backend handoff, API examples); `gateway/`, `tools/`, `e2e/`, `load/`, `contracts/` and `packages/musicbox-common/` READMEs |
-| Not changed | `AGENTS.md`, `CLAUDE.md`, `frontend/CLAUDE.md`, application code. The restricted legacy repositories were not opened; legacy facts come only from the existing documents (`LEGACY.md` lives outside this repository) |
+| Not changed | `AGENTS.md`, `CLAUDE.md`, `frontend/CLAUDE.md`, application code |
 
 **Method.** Each document was read once and its claims were checked against the code paths named in the table. Historical statements were not deleted: superseded text is struck through or labelled *Superseded*/*As designed* with the date and its replacement. Original requirements and Phase 3 rationale stay as written; implementation notes are added beside them.
 
@@ -24,8 +24,8 @@
 | 5 | `gateway/README.md` said `/` was a landing page | Describes the SPA build stage, fallback, asset caching and `/api/` 404 | `gateway/nginx.conf` lines 66–90 | — |
 | 6 | `backend-handoff.md` (2026-11-26) described stale clients, an uncommitted frontend and an API landing page | Kept as a historical record; added a dated status note and struck through the four superseded statements | Same as #1; `make contracts-check` | — |
 | 7 | `backlog.md` §2 said B-32 was partial/uncommitted and named the pre-merge branch | Added a 2026-12-01 implementation update; marked the old sentence superseded; stated that M6's exit criterion is not yet evaluated | `git log`; PR #5 (`0fc9903`) | Record M6 acceptance after B-38/B-39 |
-| 8 | Effort figures in `backlog.md` §6 and `implementation-plan.md` §8 read as current deadlines | Labelled as historical manual-effort estimates; no actual effort log exists | `backlog.md` §4 ("Status: pending") | Author to supply real effort data if the thesis compares estimates with actual effort |
-| 9 | `implementation-plan.md` §9 said "not started" | Heading changed to "historical plan" with a status note; missing P4 outputs named | `docs/evaluation/` and `similarity-M1.md` do not exist | Produce or drop `baseline.md` and similarity reports (B-53) |
+| 8 | Effort figures in `backlog.md` §6 and `implementation-plan.md` §7 read as current deadlines | Labelled as historical manual-effort estimates; no actual effort log exists | `backlog.md` §4 ("Status: pending") | Author to supply real effort data if the thesis compares estimates with actual effort |
+| 9 | `implementation-plan.md` §8 said "not started" | Heading changed to "historical plan" with a status note; missing P4 outputs named | `docs/evaluation/baseline.md` does not exist | Produce or drop `baseline.md` |
 | 10 | `architecture.md` listed role change in `administration`, replies in `interactions` and REPLY notifications | Marked deferred / reserved | `backlog.md` B-25, B-26; `services/notification/src/notifier/notifications/__init__.py` (FOLLOW/LIKE/COMMENT only); Identity audit-log check constraint reserves `role_change` | — |
 | 11 | `architecture.md` §8 and diagram 08 showed a `mailpit` profile, a single `migrate`/`seed` job with demo users, a `tools` profile for the RabbitMQ UI, `rabbitmq:4-management` and an `avatars` volume | Diagram source and embedded copy updated to `compose.yaml`; Mailpit labelled planned; a dated implementation note and "as implemented" totals added under the table | `compose.yaml` services, images and volumes; `compose.dev.yaml` ports | — |
 | 12 | `architecture.md` §8 said the dev override runs a Vite dev server behind the gateway | Corrected: the dev server runs on the host and proxies to the gateway | `compose.dev.yaml` (no frontend service); `frontend/CLAUDE.md` commands | — |
@@ -37,10 +37,10 @@
 | 18 | `api-design.md` §5 described per-entity cache tags (`Album:{id}`) and optimistic like/rating mutations | Original kept as "as designed"; implemented coarse tags, the cross-tag invalidation map and the actual optimistic behaviour described | `frontend/src/api/cacheTags.ts`; `features/ratings/useAlbumRating.ts`; `features/interactions/useLike.ts` | — |
 | 19 | Permission matrix rows AZ-05 and AZ-09 depend on deferred features | Notes added; rows kept as requirements | Backlog B-25, B-26; matrix line 69 already noted the deferral | Add tests if role change or owner deletion is ever built |
 | 20 | `requirements.md` reads as if every Should story is delivered | Added an implementation note: original specification, deferrals listed in backlog §5 | `backlog.md` §5 | — |
-| 21 | ADR-0001…0009 are implemented but still "Proposed" | Status kept; note added to `adr/README.md` | No recorded acceptance | See decision D1 |
+| 21 | ADR-0001…0008 are implemented but still "Proposed" | Status kept; note added to `adr/README.md` | No recorded acceptance | See decision D1 |
 | 22 | Name varies: "Music Box" (README, CLAUDE.md), "Musicbox 2.0" (all design documents), "musicbox" (wordmark, package and Compose names) | Not changed | Document titles; `frontend` wordmark; `pyproject.toml` names | See decision D4 |
-| 23 | Broken links | None found: every relative Markdown link in the audited files resolves | Link check script over README and `docs/**/*.md` | Code paths quoted from `LEGACY.md` refer to the restricted repositories and are intentionally not resolvable here |
-| 24 | `tools/`, `e2e/`, `load/`, `contracts/`, `packages/musicbox-common/` READMEs | Accurate; no change | `Makefile` `test-e2e`, `load-test`, `similarity` targets fail with explicit "added in B-4x/B-53" messages | — |
+| 23 | Broken links | None found: every relative Markdown link in the audited files resolves | Link check script over README and `docs/**/*.md` | — |
+| 24 | `tools/`, `e2e/`, `load/`, `contracts/`, `packages/musicbox-common/` READMEs | Accurate; no change | `Makefile` `test-e2e` and `load-test` targets fail with explicit "added in B-4x" messages | — |
 
 ---
 
@@ -64,7 +64,7 @@ Reported results are listed with the commit and environment they apply to. A res
 
 | # | Decision | Options | Note |
 |---|---|---|---|
-| D1 | ADR status | Mark ADR-0001…0009 *Accepted* (author decision), or keep *Proposed* until the supervisor answers | Only the author can accept; nothing was changed |
+| D1 | ADR status | Mark ADR-0001…0008 *Accepted* (author decision), or keep *Proposed* until the supervisor answers | Only the author can accept; nothing was changed |
 | D2 | Notification channel claim | Implement the optional email channel (Could, Mailpit) or state in the thesis that only in-app notifications exist | The diploma description named SES email |
 | D3 | Supervisor message | If unsent, update the draft (no replies, no genre browsing, no email); if sent, record the date and answer | `diploma-alignment.md` §5 |
 | D4 | Product name | "Music Box", "Musicbox 2.0" or "musicbox" as the single name in the thesis and docs | Wordmark is lowercase "musicbox" |
@@ -76,9 +76,8 @@ Reported results are listed with the commit and environment they apply to. A res
 
 - **Performance:** no p95 measurement for feeds, catalog search, notification propagation or deletion; no D-1 dataset (B-40) and no k6 scripts (B-42).
 - **End-to-end and accessibility:** no Playwright suite (B-41); axe checks were ad hoc browser runs; B-39 and a manual accessibility review are open.
-- **Similarity evidence:** none. B-53 and B-44 were removed from scope by the author on 2026-12-02 and were not executed.
 - **Update 2026-12-02 (Pass 1):** B-40 (demo seed, D-1 generator) and B-41 (Playwright suite with axe checks) now exist; see `evaluation/pass1.md`. Performance measurements remain Pass 2.
 - **Effort and schedule:** no actual effort log; the M1 checkpoint (backlog §4) is unevaluated; capacity A-01 unconfirmed.
-- **Approvals:** no recorded supervisor answer (B-00/P4-00) and no OQ-01 reuse answer.
+- **Approvals:** no recorded supervisor answer (B-00/P4-00).
 - **Privacy:** ADR-0010 documents that historical erasure is not complete (retained outbox and replay caveats); no retention or security audit has been run.
 - **Remote CI:** the frontend branch has never run on GitHub Actions; RAM/start-up baseline (P4-02) not measured.

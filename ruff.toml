@@ -22,7 +22,7 @@ select = [
     "A",        # shadowed builtins
     "C4",       # comprehensions
     "DTZ",      # naive datetimes (UTC everywhere, DR-71)
-    "T20",      # print() is not logging (NFR-071, LR-29)
+    "T20",      # print() is not logging (NFR-071)
     "S",        # bandit subset (security)
     "SIM",      # simplifications
     "RET",      # return statements

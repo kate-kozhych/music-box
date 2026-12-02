@@ -4,7 +4,7 @@
 
 ## Decision
 
-- **Monorepo, one Compose project** (`compose.yaml` at the root) with health checks and `depends_on: condition: service_healthy`. There are no external networks, no fixed `container_name`, and no `sleep` workarounds (LEGACY §4.1).
+- **Monorepo, one Compose project** (`compose.yaml` at the root) with health checks and `depends_on: condition: service_healthy`. There are no external networks, no fixed `container_name`, and no `sleep` workarounds.
 - **Dev/prod stages** (a description commitment): multi‑stage Dockerfiles (`dev` = hot reload and dev dependencies; `prod` = slim, non‑root, production server). `docker compose up` uses the **prod** targets, giving a reproducible demo. `docker compose -f compose.yaml -f compose.dev.yaml up` gives the dev targets, with bind mounts and Vite HMR.
 - **Production servers:** gunicorn + uvicorn workers (Identity, Notification), gunicorn (Core WSGI, 3 workers), Celery worker (+ beat in the same container with `-B` for the demo), a separate `core-consumer` container (`manage.py consume_events`), and Nginx serving a static API landing page until frontend deployment is completed.
 - **Migrations and seed:** one‑off services `migrate-identity` and `migrate-core` (Alembic and Django migrate), `seed` and `seed-catalog` (idempotent, run after migrate). The application services depend on `migrate` completing successfully (`service_completed_successfully`).

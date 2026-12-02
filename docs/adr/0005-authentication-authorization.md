@@ -4,7 +4,7 @@
 
 ## Context
 
-Confirmed facts: the description promises JWT with refresh and revocation, "revocation by JTI stored in Redis", and a shared `JWT_SECRET_KEY`. The legacy Musicbox service accepted refresh tokens as access tokens and ignored revocation and blocking (LEGACY §6.1 🔴). The requirements demand a zero stale window after block, delete or role change (NFR‑032).
+Confirmed facts: the description promises JWT with refresh and revocation, "revocation by JTI stored in Redis", and a shared `JWT_SECRET_KEY`. A refresh token must never be accepted as an access token, and revocation and blocking must take effect immediately. The requirements demand a zero stale window after block, delete or role change (NFR‑032).
 
 ## Decision
 
@@ -13,7 +13,7 @@ Confirmed facts: the description promises JWT with refresh and revocation, "revo
 - **Refresh token** (7 days): an opaque random value (not a JWT). It's stored **hashed** in PostgreSQL with `family_id`, `expires_at`, `revoked_at` and `replaced_by`. Delivered as an `HttpOnly; Secure (except localhost); SameSite=Strict; Path=/api/v1/auth` cookie. Rotation happens on every refresh. **Reuse of a rotated token revokes the whole family** (US‑003 AC2).
 - **CSRF:** a single origin plus `SameSite=Strict`, plus refresh/logout require the header `X-CSRF: 1` (a custom header can't be sent cross‑site without CORS approval). CORS is disabled (same origin).
 - **Revocation and request‑time checks (shared library, every service, every request):**
-  1. Verify signature, `aud`, `exp`, and `typ == access` (fixes the legacy refresh‑as‑access bug).
+  1. Verify signature, `aud`, `exp`, and `typ == access` (a refresh token is never accepted as an access token).
   2. Redis `GET auth:deny:jti:{jti}`. Set on logout with TTL = remaining lifetime (the "JTI in Redis" from the description).
   3. Redis `GET auth:user:{sub}`. A small hash `{revoked_before, status}` that Identity writes **synchronously** on block, delete, role change or password change, with TTL = access lifetime + 60 s. A token with `iat < revoked_before`, or with status blocked/deleted, gets `401`. Role changes therefore force a refresh, which re‑reads the role from the DB.
   - Cost: 1 Redis round trip (pipelined, < 1 ms locally). **If Redis is unavailable:** fail closed for write and admin endpoints and fail open for public reads. Documented as a risk.
