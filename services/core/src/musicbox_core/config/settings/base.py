@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "musicbox_core.apps.feed",
     "musicbox_core.apps.moderation",
     "musicbox_core.apps.profiles",
+    "musicbox_core.apps.demo",
 ]
 
 TEMPLATES = [

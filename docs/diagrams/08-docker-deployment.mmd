@@ -29,7 +29,7 @@ flowchart TB
 
         subgraph jobs["one-off jobs"]
             migrate["migrate-identity + migrate-core<br/>alembic upgrade / django migrate"]
-            seed["seed + seed-catalog<br/>bootstrap admin, offline catalog fixtures<br/>(demo users: B-40, pending)"]
+            seed["seed + seed-catalog<br/>bootstrap admin, offline catalog fixtures<br/>seed-demo + seed-demo-content (profile demo, B-40)"]
         end
 
         subgraph vols["named volumes"]

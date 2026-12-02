@@ -102,9 +102,9 @@ test-fe: ## Jest + React Testing Library
 	cd $(FRONTEND) && npm test
 
 .PHONY: test-e2e
-test-e2e: ## Playwright E2E suite against a running stack (B-41)
+test-e2e: ## Playwright suite against a running, seeded stack (B-41; see e2e/README.md)
 	$(require_compose)
-	cd $(E2E) && npx playwright test
+	cd $(E2E) && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:$${GW_HTTP_PORT:-8080}} npx playwright test
 
 # --- Stack -------------------------------------------------------------------
 
@@ -137,12 +137,25 @@ reset: ## Stop the stack and DELETE all volumes (databases, keys, avatars)
 	$(COMPOSE) down -v --remove-orphans
 
 .PHONY: seed
-seed: ## Run the idempotent seed jobs (admin account, catalog fixtures)
+seed: ## Run the idempotent seed jobs (admin, catalog fixtures, demo accounts and content)
 	$(require_compose)
 	$(COMPOSE) run --rm seed
 	$(COMPOSE) run --rm seed-catalog
+	$(COMPOSE) run --rm --build seed-demo
+	$(COMPOSE) run --rm --build seed-demo-content
 
 # --- Evaluation --------------------------------------------------------------
+
+D1_SCALE ?= 1
+
+.PHONY: d1
+d1: ## Load the synthetic D-1 dataset into a separate benchmark project (B-40)
+	$(require_compose)
+	@test -n "$${COMPOSE_PROJECT_NAME:-}" && test "$${COMPOSE_PROJECT_NAME}" != musicbox || \
+	  { echo "Set COMPOSE_PROJECT_NAME to a new benchmark project, not the demo stack."; exit 2; }
+	$(COMPOSE) run --rm --build --no-deps seed python -m identity.cli generate-d1 --benchmark-stack --scale $(D1_SCALE)
+	$(COMPOSE) run --rm --build --no-deps seed-catalog python manage.py generate_d1 --benchmark-stack --scale $(D1_SCALE)
+	$(COMPOSE) run --rm --build --no-deps notification python -m notifier.benchmark --benchmark-stack --scale $(D1_SCALE)
 
 .PHONY: load-test
 load-test: ## k6 load profiles LP-1/LP-2 (B-42)
@@ -151,6 +164,5 @@ load-test: ## k6 load profiles LP-1/LP-2 (B-42)
 	$(COMPOSE) --profile tools run --rm k6
 
 .PHONY: similarity
-similarity: ## jscpd clone check vs a read-only legacy export (B-53)
-	@test -x tools/similarity_check.sh || { echo "tools/similarity_check.sh is added in B-53."; exit 1; }
-	tools/similarity_check.sh
+similarity: ## Removed from scope (B-53, 2026-12-02)
+	@echo "B-53 similarity reports were removed from scope by the author on 2026-12-02."; exit 1

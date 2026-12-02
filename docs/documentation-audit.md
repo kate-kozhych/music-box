@@ -76,7 +76,8 @@ Reported results are listed with the commit and environment they apply to. A res
 
 - **Performance:** no p95 measurement for feeds, catalog search, notification propagation or deletion; no D-1 dataset (B-40) and no k6 scripts (B-42).
 - **End-to-end and accessibility:** no Playwright suite (B-41); axe checks were ad hoc browser runs; B-39 and a manual accessibility review are open.
-- **Similarity evidence:** no B-53 reports (`make similarity` has no script).
+- **Similarity evidence:** none. B-53 and B-44 were removed from scope by the author on 2026-12-02 and were not executed.
+- **Update 2026-12-02 (Pass 1):** B-40 (demo seed, D-1 generator) and B-41 (Playwright suite with axe checks) now exist; see `evaluation/pass1.md`. Performance measurements remain Pass 2.
 - **Effort and schedule:** no actual effort log; the M1 checkpoint (backlog §4) is unevaluated; capacity A-01 unconfirmed.
 - **Approvals:** no recorded supervisor answer (B-00/P4-00) and no OQ-01 reuse answer.
 - **Privacy:** ADR-0010 documents that historical erasure is not complete (retained outbox and replay caveats); no retention or security audit has been run.

@@ -1110,7 +1110,7 @@ These requirements implement the external obligations in §9.1.
 | NFR‑080 | Referential integrity | *(v0.2)* Every relationship **inside a service's database** is a foreign key with an explicit `ON DELETE` rule (or, in MongoDB, a unique index where applicable). Every uniqueness rule in §7 is a database constraint. References across services are UUIDs kept consistent by events (fixes the unchecked string IDs of LEGACY §2.2) | Schema review; constraint tests | Must |
 | NFR‑081 | Projection freshness *(new, v0.2)* | Identity → Core/Notification projection lag p95 ≤ 2 s; account status change effective on authentication immediately (Redis) | Timestamp difference between `occurred_at` and projection update, measured in B‑52 | Should |
 | NFR‑082 | Notification delay *(new, v0.2)* | Notification visible p95 ≤ 2 s after the triggering action; delivered after recovery if Notification or RabbitMQ was down | B‑52 scenarios | Should |
-| NFR‑083 | Independence from legacy code *(new, v0.2)* | 0 cross‑repository clones of ≥ 50 tokens between the new code and a read‑only export of the legacy code, excluding listed framework‑generated files | jscpd report per milestone (B‑53, `implementation-plan.md` §6.3) | Must |
+| NFR‑083 | Independence from legacy code *(new, v0.2)* | 0 cross‑repository clones of ≥ 50 tokens between the new code and a read‑only export of the legacy code, excluding listed framework‑generated files | jscpd report per milestone (B‑53, `implementation-plan.md` §6.3) | ~~Must~~ Removed: the author dropped the B‑53 check on 2026-12-02; not verified |
 
 **Total: 72 NFRs** (Must 45 · Should 23 · Could 4; numbered NFR‑001…NFR‑083 with gaps between groups; v0.2) plus **7 externally mandated requirements** (EXT‑001…EXT‑007).
 
@@ -1296,6 +1296,8 @@ Legend. **Tech** = technical classification. **Perm** = permission status. **Pla
 | Usability (optional) | ≤ 30‑min task‑based sessions with ≥ 5 participants, SUS questionnaire | NFR‑057 | Anonymised results |
 
 ### 12.2 Legacy vs 2.0 comparison (thesis discussion)
+
+*Scope change (2026-12-02): the author removed this comparison (B‑44) from the final phase. It was not measured; the table below is the original plan, not a result.*
 
 The comparison uses **measurements and your own descriptions** only. No legacy code, tests or configuration are reproduced. Legacy figures come from `LEGACY.md`, or from re‑running the legacy stack *privately* if OQ‑01 allows it.
 
