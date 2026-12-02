@@ -335,6 +335,16 @@ jobs:
           docker compose up --build -d --wait --wait-timeout 600 gateway core-consumer core-worker notification
       - name: Seed
         run: docker compose run --rm seed && docker compose run --rm seed-catalog
+      - name: Demo seed twice changes nothing (US-045, NFR-005)
+        env:
+          COMPOSE_PROJECT_NAME: musicbox
+        run: |
+          docker compose run --rm --build seed-demo
+          docker compose run --rm --build seed-demo-content
+          python3 tools/seed_snapshot.py > /tmp/seed-first.json
+          docker compose run --rm seed-demo
+          docker compose run --rm seed-demo-content
+          python3 tools/seed_snapshot.py --compare /tmp/seed-first.json
       - name: Smoke test through the gateway
         run: python3 tools/smoke_api.py http://localhost:8080
       - name: Logs on failure

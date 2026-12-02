@@ -47,6 +47,7 @@ x-identity-env: &identity-env
   IDENTITY_ADMIN_USERNAME: ${IDENTITY_ADMIN_USERNAME:-}
   IDENTITY_ADMIN_EMAIL: ${IDENTITY_ADMIN_EMAIL:-}
   IDENTITY_ADMIN_PASSWORD: ${IDENTITY_ADMIN_PASSWORD:-}
+  IDENTITY_DEMO_PASSWORD: ${IDENTITY_DEMO_PASSWORD:-Listen-Demo-2026}
 
 x-core-env: &core-env
   DJANGO_SETTINGS_MODULE: musicbox_core.config.settings.base
@@ -213,6 +214,34 @@ services:
     networks: [backend]
     depends_on:
       migrate-core: { condition: service_completed_successfully }
+    restart: "no"
+
+  seed-demo:
+    profiles: [demo]
+    build: *identity-build
+    command: ["python", "-m", "identity.cli", "seed-demo"]
+    environment: *identity-env
+    volumes:
+      - identity-keys:/var/lib/identity/keys
+    networks: [backend]
+    depends_on:
+      migrate-identity: { condition: service_completed_successfully }
+      core-consumer: { condition: service_healthy }
+      notification: { condition: service_healthy }
+    restart: "no"
+
+  seed-demo-content:
+    profiles: [demo]
+    build: *core-build
+    command: ["python", "manage.py", "seed_demo_content"]
+    environment: *core-env
+    networks: [backend]
+    depends_on:
+      migrate-core: { condition: service_completed_successfully }
+      seed-catalog: { condition: service_completed_successfully }
+      core-consumer: { condition: service_healthy }
+      core-worker: { condition: service_healthy }
+      notification: { condition: service_healthy }
     restart: "no"
 
   # --- Services -------------------------------------------------------------

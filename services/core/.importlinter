@@ -16,6 +16,7 @@ type = layers
 containers =
     musicbox_core.apps
 layers =
+    demo
     profiles | feed | moderation
     interactions
     reviews | diary | posts | social

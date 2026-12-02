@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     admin_username: str | None = None
     admin_email: str | None = None
     admin_password: SecretStr | None = None
+    demo_password: SecretStr = SecretStr("Listen-Demo-2026")
+    d1_password: SecretStr = SecretStr("Bench-D1-2026")
 
     @property
     def database_url(self) -> str:
