@@ -164,6 +164,5 @@ load-test: ## k6 load profiles LP-1/LP-2 (B-42)
 	$(COMPOSE) --profile tools run --rm k6
 
 .PHONY: similarity
-similarity: ## jscpd clone check vs a read-only legacy export (B-53)
-	@test -x tools/similarity_check.sh || { echo "tools/similarity_check.sh is added in B-53."; exit 1; }
-	tools/similarity_check.sh
+similarity: ## Removed from scope (B-53, 2026-12-02)
+	@echo "B-53 similarity reports were removed from scope by the author on 2026-12-02."; exit 1

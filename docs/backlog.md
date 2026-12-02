@@ -116,9 +116,13 @@
 | B‑52 | X | Distributed‑flow scenarios: block/delete propagation, Notification down → recovery, duplicate delivery; event latency measurement (NFR‑081/082) | NFR‑079, NFR‑081, NFR‑082 | Must | B‑41 | 45 | S | — | NEW | Reduced from M: two scenarios automated, the rest scripted |
 | B‑42 | X | Performance evaluation (k6 LP‑1/LP‑2, EXPLAIN, index experiment) | NFR‑010…015 | Must (NFR‑010) | B‑27, B‑40 | 46 | M | — | NEW | — |
 | B‑43 | X | Accessibility audit + security checks (ZAP, audits, gitleaks) | NFR‑037, NFR‑040, NFR‑051 | Must | B‑39 | 47 | S | — | NEW | — |
-| B‑44 | X | Legacy vs 2.0 comparison measurements | `requirements.md` §12.2 | Should | B‑45 | 48 | S | all LR | IND‑L | No legacy code in the thesis |
-| B‑53 | X | **Similarity check** vs legacy (jscpd on a read‑only export), each milestone; final report | NFR‑083 | Must | each milestone | continuous | S | all LR | NEW | `implementation-plan.md` §6.3 |
+| ~~B‑44~~ | X | ~~Legacy vs 2.0 comparison measurements~~ **Removed from scope by the author on 2026-12-02; not executed.** | `requirements.md` §12.2 | ~~Should~~ Removed | B‑45 | 48 | S | all LR | IND‑L | Original rationale: compare measurements only, no legacy code in the thesis |
+| ~~B‑53~~ | X | ~~**Similarity check** vs legacy (jscpd on a read‑only export), each milestone; final report~~ **Removed from scope by the author on 2026-12-02; no similarity report was produced.** | NFR‑083 | ~~Must~~ Removed | each milestone | continuous | S | all LR | NEW | Original rationale in `implementation-plan.md` §6.3 |
 | B‑45 | X | Documentation, ADR finalisation, clean‑machine README check | NFR‑001, NFR‑006, NFR‑078 | Must | all | 49 | M | — | NEW | — |
+
+**Scope change (2026-12-02):** the author removed B‑44 (legacy comparison) and B‑53 (similarity reports) from the final completion phase. Neither was executed, so no comparison or similarity result exists and none may be cited. Their original rationale is kept above and in `implementation-plan.md` §6.3, `requirements.md` NFR‑083 and §12.2. The legacy restriction itself (ADR‑0009 rule 1: never open or copy legacy source) still applies. B‑40 and B‑41 are implemented; see `docs/evaluation/pass1.md`.
+
+**Final completion phase (2026-12-02):** Pass 1 = B‑40 demo seed and D‑1 generator, B‑41 browser suite, failure/recovery scenarios (`docs/evaluation/pass1.md`). Pass 2 = performance and propagation measurements (B‑42, NFR‑081/082) and limited security checks (B‑43). Pass 3 = clean‑checkout deployment, the author's manual acceptance checklist and final documentation (B‑45).
 
 ---
 
@@ -141,7 +145,7 @@ After B‑51, compare actual days spent on M1 with the estimate (M1 lower bound 
 
 **Remaining cut line if needed:** (1) change password + delete account (US‑008/009 → post‑MVP); (2) circuit breaker and refresh‑reuse detection; (3) the email channel is already Could; (4) the simplifications in `architecture.md` §10.2.
 
-**Never cut:** permission tests (B‑07), offline mode (B‑14), feed performance (B‑42), E2E (B‑41), similarity check (B‑53), documentation (B‑45).
+**Never cut:** permission tests (B‑07), offline mode (B‑14), feed performance (B‑42), E2E (B‑41), ~~similarity check (B‑53)~~ (removed by the author on 2026-12-02), documentation (B‑45).
 
 ---
 
