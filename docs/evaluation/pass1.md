@@ -72,7 +72,7 @@ Results are from local runs at the commits above unless the row says otherwise. 
 
 - **No product defect was confirmed** by the new suites. Two early test drafts passed for the wrong reason (a "not shown" check ran before the page loaded); they now check a positive state first, and one of them showed that a block reaches Core after a short delay, which is now waited for explicitly.
 - Defects in the new seed code found before committing: demo ratings were written in stars instead of half-star units (regression test `test_us045_demo_ratings_are_stored_in_half_star_steps`), and `make seed` could reuse a stale demo-seed image (now built on each run).
-- **For Pass 2:** on the full D-1, `GET /api/v1/feed` for a power user (follows 500) took about 3.8 s per request in three manual calls. This is an observation, not a measurement.
+- **For Pass 2:** on the full D-1, `GET /api/v1/feed` for a power user (follows 500) took about 3.8 s per request in three manual calls. This is an observation, not a measurement. *Update:* traced to stale optimizer statistics right after the bulk load and fixed in the loader (`06d9c47`); see `acceptance.md`.
 
 ## 5. Builds and runs
 

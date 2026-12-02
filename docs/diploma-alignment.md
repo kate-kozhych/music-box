@@ -28,7 +28,7 @@
 | 12 | Notification: Python + RabbitMQ + MongoDB + **AWS SES**; asynchronous **email** notifications | Same stack plus FastAPI. **In‑app** notifications (follow, like, comment, reply); email only as an optional channel via a local SMTP catcher; SES not used. *As implemented:* FOLLOW/LIKE/COMMENT in‑app notifications; replies are deferred and no email channel or SMTP catcher exists | 🔶 **Channel changed** | **Supervisor** |
 | 13 | React + TypeScript, Vite, Redux Toolkit, RTK Query, React Router v6 | Kept; React Router 7 (compatible API) | 🔷 Version | None |
 | 14 | Formik + Yup | **React Hook Form** + Yup (Formik is in maintenance mode). Formik can stay if the supervisor prefers, with React 18 | 🔷 Library swap | Inform (or keep Formik) |
-| 15 | Jest + React Testing Library | Kept; Playwright (E2E, accessibility) and k6 (load) added. *As implemented:* Jest + RTL are used; Playwright and k6 are planned (B‑41/B‑42) and have no tests yet | ✅ Kept + additions | None |
+| 15 | Jest + React Testing Library | Kept; Playwright (E2E, accessibility) and k6 (load) added. *As implemented:* Jest + RTL and a Playwright + axe browser suite (B‑41, `e2e/`) are used; k6 (B‑42) has no scripts | ✅ Kept + additions | None |
 | 16 | Responsive UI; logged‑in vs guest states; global and private board; profile; search | Kept: explore feed (global), home feed (private), profile, album/user search. *As implemented:* album search only; user search (B‑31) is deferred | ✅ Kept | None |
 
 Legend: ✅ unchanged · 🔷 technical refinement (inform the supervisor) · 🔶 content change (needs explicit approval).
