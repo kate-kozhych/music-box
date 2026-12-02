@@ -120,9 +120,11 @@
 | ~~B‑53~~ | X | ~~**Similarity check** vs legacy (jscpd on a read‑only export), each milestone; final report~~ **Removed from scope by the author on 2026-12-02; no similarity report was produced.** | NFR‑083 | ~~Must~~ Removed | each milestone | continuous | S | all LR | NEW | Original rationale in `implementation-plan.md` §6.3 |
 | B‑45 | X | Documentation, ADR finalisation, clean‑machine README check | NFR‑001, NFR‑006, NFR‑078 | Must | all | 49 | M | — | NEW | — |
 
+**Implementation update (2026-12-02):** B‑38 and B‑39 are committed on the local branch `feat/frontend-admin-moderation` together with B‑40 (demo seed, D‑1 generator) and B‑41 (Playwright suite); none of it is pushed or merged. B‑42 (k6) and B‑43 (security checks) were not done; NFR‑010…015 and NFR‑081/082 are unmeasured. Validation and limitations: `evaluation/acceptance.md`.
+
 **Scope change (2026-12-02):** the author removed B‑44 (legacy comparison) and B‑53 (similarity reports) from the final completion phase. Neither was executed, so no comparison or similarity result exists and none may be cited. Their original rationale is kept above and in `implementation-plan.md` §6.3, `requirements.md` NFR‑083 and §12.2. The legacy restriction itself (ADR‑0009 rule 1: never open or copy legacy source) still applies. B‑40 and B‑41 are implemented; see `docs/evaluation/pass1.md`.
 
-**Final completion phase (2026-12-02):** Pass 1 = B‑40 demo seed and D‑1 generator, B‑41 browser suite, failure/recovery scenarios (`docs/evaluation/pass1.md`). Pass 2 = performance and propagation measurements (B‑42, NFR‑081/082) and limited security checks (B‑43). Pass 3 = clean‑checkout deployment, the author's manual acceptance checklist and final documentation (B‑45).
+**Final completion phase (2026-12-02):** Pass 1 = B‑40 demo seed and D‑1 generator, B‑41 browser suite, failure/recovery scenarios (`docs/evaluation/pass1.md`). The planned Pass 2 (performance and propagation measurements, B‑42/NFR‑081/082, limited security checks B‑43) and Pass 3 were replaced on 2026-12-02 by acceptance preparation: one feed-latency investigation, a final test run, startup instructions, the author's manual checklist and documentation reconciliation (`evaluation/acceptance.md`, `acceptance/`). B‑42 and B‑43 were not carried out.
 
 ---
 

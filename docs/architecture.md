@@ -598,7 +598,7 @@ flowchart TB
 | `migrate`, `seed` | one‑off jobs (service images) | — | databases → migrate → seed | exit code 0 |
 | `mailpit` | *planned (Could, email channel), not in `compose.yaml`* | 8025 | — | — |
 
-*Implementation note (2026-12-01):* `compose.yaml` splits the one‑off jobs into `migrate-identity`, `migrate-core`, `seed` (bootstrap admin) and `seed-catalog` (offline fixtures); demo users are part of the pending B‑40 seed. RabbitMQ is `4.1-management`; its UI port 15672 and the datastore ports are published only by `compose.dev.yaml`. Three `*-tests` services run under the `test` profile. No `mailpit` or `k6` service exists yet.
+*Implementation note (2026-12-01):* `compose.yaml` splits the one‑off jobs into `migrate-identity`, `migrate-core`, `seed` (bootstrap admin) and `seed-catalog` (offline fixtures); *update 2026-12-02:* demo users and content come from `seed-demo` and `seed-demo-content` (Compose profile `demo`, run by `make seed`). RabbitMQ is `4.1-management`; its UI port 15672 and the datastore ports are published only by `compose.dev.yaml`. Three `*-tests` services run under the `test` profile. No `mailpit` or `k6` service exists yet.
 
 **Totals (design):** 11 long‑running containers + 2 one‑off jobs (+ Mailpit optionally). As implemented: 11 long‑running containers + 4 one‑off jobs, no Mailpit. Networks: `edge` (gateway + APIs + `core-worker`, which needs outbound access for live catalog refreshes) and `backend` (`internal: true`, every container except the gateway). RAM ≈ 2–3 GB **[A]**, to be measured in P4‑02.
 

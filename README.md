@@ -4,7 +4,9 @@ A music-oriented social network: search albums (MusicBrainz), rate and review th
 
 Architecture: three services — **Identity** (FastAPI + PostgreSQL), **Core** (Django/DRF + Celery + MySQL), **Notification** (FastAPI + MongoDB) + an Nginx gateway and a React SPA, connected by RabbitMQ events. Details in [`docs/architecture.md`](docs/architecture.md).
 
-**Status:** backend milestones M1–M5 are implemented: accounts, sessions, avatars, public profiles, follows, catalog/discovery, ratings, reviews, diary, posts, comments, likes, moderation, home/explore feeds and FOLLOW/LIKE/COMMENT notifications with read state and account-erasure tasks. The offline dataset contains 278 real MusicBrainz albums and 110 artists with attribution; no cover images are bundled. Frontend status as of 2026-12-01: the SPA foundation (B-32) and the account/profile/settings, catalog, rating/review/diary, post/feed/interaction and notification screens (B-33–B-37) are on `main`, and the gateway image builds and serves the SPA. The admin moderation UI (B-38) is implemented on the unmerged branch `feat/frontend-admin-moderation`. The responsive/accessibility pass (B-39) and M7 evaluation remain; performance/propagation p95 targets and the M1 effort checkpoint are not yet established. See [`docs/backend-handoff.md`](docs/backend-handoff.md) for verified scope, operational caveats and frontend integration.
+**Status (2026-12-02):** the features in `docs/requirements.md` are implemented except the deferred ones listed in `docs/backlog.md` §5 (user search, artist pages, favourites, comment replies and role changes); email notifications are not implemented and their status is an open author decision. The offline catalog holds 278 real MusicBrainz albums and 110 artists with attribution; no cover images are bundled. Validation so far and known limitations: [`docs/evaluation/acceptance.md`](docs/evaluation/acceptance.md). Performance and propagation targets (NFR-010…015, NFR-081/082) have not been measured.
+
+**To try it:** [`docs/acceptance/startup.md`](docs/acceptance/startup.md) (start, demo accounts, troubleshooting) and [`docs/acceptance/manual-checklist.md`](docs/acceptance/manual-checklist.md).
 
 ## Prerequisites
 
@@ -33,7 +35,7 @@ When `docker compose ps` shows everything healthy (about 1–2 minutes on first 
 | http://localhost:8080/api/v1/notifications/docs | Notification Swagger UI (inbox, unread count and mark-read) |
 | http://localhost:8080/ | the React SPA, built into the gateway image (unknown paths fall back to `index.html` for client-side routing) |
 
-Demo admin: `admin` / `change-me-Admin-Passw0rd` (from `IDENTITY_ADMIN_*`, created by the `seed` job).
+Then run `make seed` for the admin, the catalog and the demo accounts. Demo admin: `admin` / `change-me-Admin-Passw0rd`; demo users `demo_mira` … `demo_oskar` / `Listen-Demo-2026` (local only, from `.env`).
 
 Curl walkthrough: [`docs/api-examples.md`](docs/api-examples.md). Automated walkthrough: `make smoke`.
 
@@ -79,6 +81,7 @@ make lint-fe         # ESLint, Prettier check and TypeScript for the SPA
 (cd frontend && npm run build && npm run build-storybook)  # production bundle and static Storybook
 make contracts-check # committed OpenAPI documents match the code
 make smoke           # gateway flow, including catalog, avatars, content, feeds, notifications/read state and account erasure
+make test-e2e        # Playwright browser suite against a running, seeded stack (see e2e/README.md)
 ```
 
 Service tests use dedicated test databases on the real engines (NFR-023) and never touch the demo data.
@@ -93,7 +96,8 @@ services/notification/      FastAPI; event consumers, user snapshots, FOLLOW/LIK
 gateway/                    Nginx routing, security headers, multi-stage build that compiles and serves the SPA
 frontend/                   React 19 + TypeScript + Vite SPA; generated RTK Query clients, session handling, screens, Storybook
 contracts/                  OpenAPI documents (tools/export_openapi.py) and event JSON Schemas (contracts/events/)
-e2e/  load/                 Playwright and k6 placeholders (B-41/B-42, not implemented yet)
+e2e/                        Playwright browser suite with axe checks (B-41)
+load/                       placeholder for k6 load profiles (B-42, not implemented)
 tools/                      smoke test, contract export, fixture recording, coverage and isolation checks
 docs/                       requirements, architecture, ADRs, diagrams, backlog, API examples
 ```
