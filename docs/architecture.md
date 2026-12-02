@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Version / status | 0.3 — Phase 3 rationale with backend M1–M5 implemented. See `backend-handoff.md` for current scope, evidence and limits. *2026-12-01:* frontend B‑32…B‑37 implemented (B‑32 on `main`, B‑33…B‑37 on a local branch); B‑38, B‑39 and evaluation remain (`backlog.md` §2) |
+| Version / status | 0.3 — Phase 3 rationale with backend M1–M5 implemented. See `backend-handoff.md` for current scope, evidence and limits. *2026-12-01:* frontend B‑32…B‑37 on `main` (B‑33…B‑37 merged as `948c298`), B‑38 on an unmerged branch; B‑39 and evaluation remain (`backlog.md` §2) |
 | Date | 2026‑10‑18 |
 | Inputs | `Praca dyplomowa.docx` (submitted topic), `LEGACY.md`, `requirements.md`, `permission-matrix.md`, `backlog.md` |
 | Document map | **This file:** architecture, diagrams, responsibilities, communication · `tech-stack.md`: technologies and reasons · `database-design.md`: entities, constraints, ER diagrams · `api-design.md`: REST endpoints and event contracts · `implementation-plan.md`: repository structure, interfaces, order, legacy reuse, risks · `adr/`: decision records · `diagrams/`: editable Mermaid sources · `diploma-alignment.md`: thesis commitments |

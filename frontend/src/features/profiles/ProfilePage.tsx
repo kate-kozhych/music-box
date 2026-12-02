@@ -146,6 +146,7 @@ export function ProfilePage() {
   if (error !== undefined || data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={error}
         onRetry={() => {
           void refetch();

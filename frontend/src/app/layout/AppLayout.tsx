@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
 import { Wordmark } from "@/shared/ui/Wordmark";
 
+import { MarkReadFailureBanner } from "@/features/notifications/MarkReadFailureBanner";
 import { unreadLabel } from "@/features/notifications/notificationText";
 import { UnreadBadge } from "@/features/notifications/UnreadBadge";
 import { useUnreadCount } from "@/features/notifications/useUnreadCount";
@@ -63,6 +64,7 @@ function StatusBanners() {
           </Button>
         </div>
       )}
+      <MarkReadFailureBanner className={styles.banner} />
     </div>
   );
 }

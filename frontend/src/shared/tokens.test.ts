@@ -96,3 +96,33 @@ test("buttons and navigation use restrained shapes rather than pills and curved 
   expect(layout).not.toMatch(/inset 0 -2px 0 var\(--color-accent\)/);
   expect(read("ui/button.module.css")).toMatch(/min-height: var\(--target-min\)/);
 });
+
+test("NFR-052 focused controls scroll clear of the sticky header and mobile bottom bar", () => {
+  expect(css).toMatch(/html \{[^}]*scroll-padding-top: calc\(var\(--header-height\)/);
+  expect(css).toMatch(/html \{[^}]*scroll-padding-bottom: calc\(var\(--bottom-nav-height\)/);
+});
+
+test.each([
+  ["../features/feed/feed.module.css", ".open"],
+  ["../features/reviews/reviews.module.css", ".more"],
+])("NFR-055 text links in %s %s are at least 24 px tall", (path, selector) => {
+  const source = readFileSync(join(__dirname, path), "utf8");
+  const rule = new RegExp(`\\${selector} \\{[^}]*\\}`).exec(source)?.[0] ?? "";
+  expect(rule).toMatch(/min-height: 24px/);
+});
+
+test.each([
+  ["../features/diary/diary.module.css", ".choice input"],
+  ["../features/settings/settings.module.css", ".checkRow input"],
+])("NFR-055 native choices in %s %s are 24 px and never shrink", (path, selector) => {
+  const source = readFileSync(join(__dirname, path), "utf8");
+  const rule = new RegExp(`\\${selector} \\{[^}]*\\}`).exec(source)?.[0] ?? "";
+  expect(rule).toMatch(/width: 1\.5rem/);
+  expect(rule).toMatch(/height: 1\.5rem/);
+  expect(rule).toMatch(/flex-shrink: 0/);
+});
+
+test("NFR-050 hidden diary dates stay inside their truncated title", () => {
+  const source = readFileSync(join(__dirname, "../features/diary/diary.module.css"), "utf8");
+  expect(/\.entryTitle \{[^}]*\}/.exec(source)?.[0]).toMatch(/position: relative/);
+});

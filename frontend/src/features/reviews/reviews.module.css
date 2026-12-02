@@ -101,6 +101,9 @@
 }
 
 .more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   font-size: var(--font-size-sm);
 }
 

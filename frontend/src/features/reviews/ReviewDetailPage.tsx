@@ -6,6 +6,7 @@ import { describeProblem, problemKind } from "@/api/problem";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { useAppSelector } from "@/app/store";
 import { CommentsSection } from "@/features/interactions/CommentsSection";
+import { ModerationControl } from "@/features/moderation/ModerationControl";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { albumPath } from "@/shared/paths";
@@ -104,6 +105,7 @@ export function ReviewDetailPage() {
   if ((error !== undefined && !gone) || data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={error}
         onRetry={() => {
           void refetch();
@@ -125,6 +127,14 @@ export function ReviewDetailPage() {
       <ReviewCard review={data} full headingLevel={2} />
       {isAuthor && (
         <OwnerActions reviewId={data.id} hidden={data.hidden} albumHref={albumPath(data.album)} />
+      )}
+      {!gone && (
+        <ModerationControl
+          contentType="reviews"
+          contentId={data.id}
+          hidden={data.hidden}
+          label={`${data.author.display_name}'s review`}
+        />
       )}
       <p className={styles.notice}>
         <Link to={`${albumPath(data.album)}/reviews`}>All reviews of {data.album.title}</Link>

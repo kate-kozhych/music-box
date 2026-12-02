@@ -163,18 +163,25 @@ test("the diary shortcut opens the signed-in user's diary", async () => {
   });
 });
 
-test("P-matrix users without the Admin role get a permission message", () => {
+test("P-matrix users without the Admin role get a permission message", async () => {
   signIn(ann);
   renderApp("/admin");
 
-  expect(screen.getByRole("alert")).toHaveTextContent("You don't have permission");
+  expect(await screen.findByRole("alert")).toHaveTextContent("You don't have permission");
+  expect(
+    screen.getByRole("heading", { level: 1, name: "You don't have permission" }),
+  ).toBeInTheDocument();
 });
 
 test("Admins reach the admin area and see it in their account menu", async () => {
   signIn(admin);
   renderApp("/admin");
 
-  expect(screen.getByRole("heading", { level: 1, name: "Admin moderation" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Moderation" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 2, name: "Users" })).toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1, name: "Moderation" })).toHaveFocus();
+  });
   await userEvent.click(screen.getByRole("button", { name: /account menu/ }));
   expect(screen.getByRole("link", { name: "Admin moderation" })).toBeInTheDocument();
 });

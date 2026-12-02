@@ -2,7 +2,7 @@
 
 Updated 2026-11-26. M5 baseline: `feat/feed-notifications`, `45fd01c`; erasure/retention corrections: `de98e33` (Identity) and `799fb56` (Notification). This document distinguishes implemented backend scope from remaining evaluation and frontend work.
 
-> **Status note (2026-12-01).** This is the backend handoff as written on 2026-11-26; it is kept as a historical record. Statements marked *Superseded* describe the frontend before B-32–B-37. Current frontend state: B-32 is on `main` (PR #5, `0fc9903`); B-33–B-37 are committed on the local, unpushed branch `feat/frontend-accounts-catalog`; the gateway image builds and serves the SPA at `/`; the generated clients are regenerated from the committed contracts and checked by `make contracts-check`. B-38, B-39 and M7 remain. Frontend evidence is listed in `documentation-audit.md` §2.
+> **Status note (2026-12-01).** This is the backend handoff as written on 2026-11-26; it is kept as a historical record. Statements marked *Superseded* describe the frontend before B-32–B-37. Current frontend state: B-32 is on `main` (PR #5, `0fc9903`); B-33–B-37 were merged into `main` on 2026-12-01 (`948c298`); B-38 is on the unmerged branch `feat/frontend-admin-moderation`; the gateway image builds and serves the SPA at `/`; the generated clients are regenerated from the committed contracts and checked by `make contracts-check`. B-39 and M7 remain. Frontend evidence is listed in `documentation-audit.md` §2.
 
 ## Implemented scope
 

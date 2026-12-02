@@ -1,5 +1,10 @@
 import { useId } from "react";
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type {
+  ComponentPropsWithRef,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+} from "react";
 
 import styles from "./field.module.css";
 
@@ -42,7 +47,7 @@ export function TextField({ label, hint, error, id, ...input }: TextFieldProps) 
   );
 }
 
-export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+export type TextAreaFieldProps = ComponentPropsWithRef<"textarea"> & {
   label: string;
   hint?: string;
   error?: string | undefined;
@@ -77,6 +82,26 @@ export function TextAreaField({ label, hint, error, id, ...textarea }: TextAreaF
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+export type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  children: ReactNode;
+};
+
+export function SelectField({ label, id, children, ...select }: SelectFieldProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  return (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={fieldId}>
+        {label}
+      </label>
+      <select {...select} id={fieldId} className={`${styles.input} ${styles.select}`}>
+        {children}
+      </select>
     </div>
   );
 }

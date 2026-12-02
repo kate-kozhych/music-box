@@ -177,6 +177,26 @@ test.each([
     "/posts/p2",
   ],
   [notification("n6", "LIKE", { type: "diary_entry", id: "d1" }), null],
+  [notification("n8", "COMMENT", { type: "post", id: "p9" }), null],
+  [
+    notification("n9", "COMMENT", {
+      type: "comment",
+      id: "c9",
+      parent_type: "diary_entry",
+      parent_id: "d9",
+    }),
+    null,
+  ],
+  [notification("n10", "LIKE", { type: "comment", id: "c10" }), null],
+  [
+    notification("n11", "REPLY", {
+      type: "comment",
+      id: "c11",
+      parent_type: "post",
+      parent_id: "p1",
+    }),
+    null,
+  ],
   [
     notification(
       "n7",
@@ -376,4 +396,125 @@ test("overlapping read-one and read-all settle on the server's count", async () 
 
   expect(await screen.findByText("You're all caught up.")).toBeInTheDocument();
   expect(screen.queryByText("New")).toBeNull();
+});
+
+function commentNotification(read = false) {
+  return notification(
+    "n1",
+    "COMMENT",
+    { type: "comment", id: "c1", parent_type: "post", parent_id: "p1" },
+    { read },
+  );
+}
+
+test("US-037 AC2 a failed mark-as-read after opening a link stays visible and can be retried", async () => {
+  signInAs();
+  let attempts = 0;
+  let read = false;
+  route({
+    [COUNT]: () => json(200, { count: read ? 0 : 1 }),
+    [`GET ${LIST}`]: () => json(200, { items: [commentNotification(read)], next_cursor: null }),
+    "POST /api/v1/notifications/n1/read": () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return json(503, { code: "service_unavailable", status: 503 });
+      }
+      read = true;
+      return new Response(null, { status: 204 });
+    },
+    "/api/v1/posts/p1": () => json(404, { code: "not_found", status: 404 }),
+  });
+  const { router } = renderApp("/notifications");
+
+  await userEvent.click(await screen.findByRole("link", { name: /Bob commented on your post/ }));
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/posts/p1");
+  });
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Couldn't mark “Bob commented on your post” as read");
+  expect(alert).toHaveTextContent("It stays unread.");
+  expect(
+    screen.getAllByRole("link", { name: /Notifications.*1 unread notification$/ }),
+  ).toHaveLength(2);
+
+  await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  expect(attempts).toBe(2);
+  await waitFor(() => {
+    expect(screen.queryByText(/unread notification/)).toBeNull();
+  });
+});
+
+test("a mark-as-read failure is dismissed by logout and never shown to the next account", async () => {
+  signInAs();
+  let release: (response: Response) => void = () => {};
+  route({
+    [COUNT]: () => json(200, { count: 1 }),
+    [`GET ${LIST}`]: () => json(200, { items: [commentNotification()], next_cursor: null }),
+    "POST /api/v1/notifications/n1/read": () =>
+      new Promise<Response>((resolve) => {
+        release = resolve;
+      }),
+    "/api/v1/posts/p1": () => json(404, { code: "not_found", status: 404 }),
+  });
+  renderApp("/notifications");
+
+  await userEvent.click(await screen.findByRole("link", { name: /Bob commented on your post/ }));
+  await waitFor(() => {
+    expect(callsTo("/api/v1/notifications/n1/read")).toHaveLength(1);
+  });
+  act(() => {
+    endSession();
+    setAccessToken(jwt("user-carol"), 900);
+    store.dispatch(signedIn({ ...ann, id: "user-carol", username: "carol" }));
+  });
+  await act(async () => {
+    release(json(503, { code: "service_unavailable", status: 503 }));
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(store.getState().markReadFeedback.failure).toBeNull();
+  });
+  expect(screen.queryByText(/Couldn't mark/)).toBeNull();
+});
+
+test("an earlier failure banner disappears on logout", async () => {
+  signInAs();
+  route({
+    [COUNT]: () => json(200, { count: 1 }),
+    [`GET ${LIST}`]: () => json(200, { items: [commentNotification()], next_cursor: null }),
+    "POST /api/v1/notifications/n1/read": () =>
+      json(503, { code: "service_unavailable", status: 503 }),
+    "/api/v1/posts/p1": () => json(404, { code: "not_found", status: 404 }),
+  });
+  renderApp("/notifications");
+
+  await userEvent.click(await screen.findByRole("link", { name: /Bob commented on your post/ }));
+  expect(await screen.findByText(/Couldn't mark/)).toBeInTheDocument();
+  act(() => {
+    endSession();
+  });
+  await waitFor(() => {
+    expect(screen.queryByText(/Couldn't mark/)).toBeNull();
+  });
+});
+
+test("notifications whose target can't be routed say so instead of claiming deletion", async () => {
+  signInAs();
+  route({
+    [COUNT]: () => json(200, { count: 1 }),
+    [`GET ${LIST}`]: () =>
+      json(200, {
+        items: [notification("n6", "LIKE", { type: "diary_entry", id: "d1" })],
+        next_cursor: null,
+      }),
+  });
+  renderApp("/notifications");
+
+  expect(await screen.findByText("(can't be opened here)")).toBeInTheDocument();
+  expect(screen.queryByText(/no longer available/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /Bob liked/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Mark as read/ })).toBeEnabled();
 });

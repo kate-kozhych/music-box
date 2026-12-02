@@ -10,6 +10,7 @@ import type { DiaryEntry } from "@/api/generated/coreApi";
 import { describeProblem, problemCode, problemKind } from "@/api/problem";
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 import { useAppSelector } from "@/app/store";
+import { ModerationControl } from "@/features/moderation/ModerationControl";
 import { HiddenBanner } from "@/features/reviews/ReviewCard";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
@@ -161,6 +162,7 @@ export function DiaryEntryPage() {
   if (error !== undefined || data === undefined) {
     return (
       <QueryErrorState
+        heading
         error={error}
         onRetry={() => {
           void refetch();
@@ -209,6 +211,14 @@ export function DiaryEntryPage() {
           {!data.hidden && <EditEntry entry={data} />}
           <DeleteEntry entry={data} username={data.user.username} />
         </div>
+      )}
+      {data.visibility === "public" && (
+        <ModerationControl
+          contentType="diary-entries"
+          contentId={data.id}
+          hidden={data.hidden}
+          label={`${data.user.display_name}'s diary entry`}
+        />
       )}
     </article>
   );

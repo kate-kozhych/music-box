@@ -17,7 +17,7 @@
 
 | # | Issue | Correction / status | Evidence / source | Remaining action |
 |---|---|---|---|---|
-| 1 | README status said the frontend was uncommitted, had no screens and was not served by the gateway | Rewritten as a dated 2026-12-01 status (B-32 on `main`, B-33–B-37 on the local branch, gateway serves the SPA) | `git log origin/main..HEAD`; `gateway/Dockerfile` (`node:24-alpine` stage); `gateway/nginx.conf` SPA block | Update again when the branch is merged |
+| 1 | README status said the frontend was uncommitted, had no screens and was not served by the gateway | Rewritten as a dated 2026-12-01 status (B-32 on `main`, B-33–B-37 on the local branch, gateway serves the SPA). Updated again the same day after the merge (`948c298`) and B-38 | `git log origin/main..HEAD`; `gateway/Dockerfile` (`node:24-alpine` stage); `gateway/nginx.conf` SPA block | Update when B-38 is merged |
 | 2 | README URL table described `/` as a landing page | Now describes the SPA with the `index.html` fallback | `gateway/nginx.conf` `location /` | — |
 | 3 | README layout described the gateway "landing page", `e2e/`/`load/` as tools in use, and `contracts/` without the event schemas | Gateway line names the SPA build; `e2e/`/`load/` marked as placeholders; `contracts/events/` added | `gateway/Dockerfile`; `load/README.md`; `e2e/` has only `package.json` | — |
 | 4 | README test commands omitted frontend lint, build and Storybook | Added `make lint-fe` and the `npm run build` / `build-storybook` line | `Makefile` `lint-fe`; `frontend/package.json` scripts | — |

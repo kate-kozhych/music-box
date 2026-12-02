@@ -21,7 +21,16 @@ const LIKE: CoreTag[] = ["likes", "posts", "reviews", "comments", "feed"];
 const DIARY: CoreTag[] = ["diary", "ratings", "catalog", "feed", "profiles"];
 const POST: CoreTag[] = ["posts", "feed", "profiles"];
 const FOLLOW: CoreTag[] = ["social", "profiles", "feed"];
-const MODERATION: CoreTag[] = ["moderation", "reviews", "posts", "comments", "feed", "catalog"];
+const MODERATION: CoreTag[] = [
+  "moderation",
+  "reviews",
+  "posts",
+  "comments",
+  "diary",
+  "feed",
+  "profiles",
+  "catalog",
+];
 
 export const coreInvalidation = {
   albumsRatingUpdate: RATING,
@@ -75,8 +84,35 @@ async function refreshCoreProfiles(_arg: unknown, { dispatch, queryFulfilled }: 
   }, CORE_PROJECTION_LAG_MS);
 }
 
+const ACCOUNT_STATUS: CoreTag[] = [
+  "profiles",
+  "social",
+  "feed",
+  "posts",
+  "reviews",
+  "comments",
+  "diary",
+  "catalog",
+];
+
+async function refreshAfterAccountStatus(
+  _arg: unknown,
+  { dispatch, queryFulfilled }: SyncLifecycle,
+) {
+  try {
+    await queryFulfilled;
+  } catch {
+    return;
+  }
+  window.setTimeout(() => {
+    dispatch(coreApi.util.invalidateTags(ACCOUNT_STATUS));
+  }, CORE_PROJECTION_LAG_MS);
+}
+
 export const enhancedIdentityApi = identityApi.enhanceEndpoints({
   endpoints: {
+    blockEndpointApiV1AdminUsersUserIdBlockPost: { onQueryStarted: refreshAfterAccountStatus },
+    unblockEndpointApiV1AdminUsersUserIdUnblockPost: { onQueryStarted: refreshAfterAccountStatus },
     patchAccountApiV1AccountPatch: { onQueryStarted: refreshCoreProfiles },
     putAvatarApiV1AccountAvatarPut: { onQueryStarted: refreshCoreProfiles },
     deleteAvatarApiV1AccountAvatarDelete: { onQueryStarted: refreshCoreProfiles },
