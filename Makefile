@@ -102,9 +102,9 @@ test-fe: ## Jest + React Testing Library
 	cd $(FRONTEND) && npm test
 
 .PHONY: test-e2e
-test-e2e: ## Playwright E2E suite against a running stack (B-41)
+test-e2e: ## Playwright suite against a running, seeded stack (B-41; see e2e/README.md)
 	$(require_compose)
-	cd $(E2E) && npx playwright test
+	cd $(E2E) && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:$${GW_HTTP_PORT:-8080}} npx playwright test
 
 # --- Stack -------------------------------------------------------------------
 
