@@ -153,9 +153,9 @@ d1: ## Load the synthetic D-1 dataset into a separate benchmark project (B-40)
 	$(require_compose)
 	@test -n "$${COMPOSE_PROJECT_NAME:-}" && test "$${COMPOSE_PROJECT_NAME}" != musicbox || \
 	  { echo "Set COMPOSE_PROJECT_NAME to a new benchmark project, not the demo stack."; exit 2; }
-	$(COMPOSE) run --rm --no-deps seed python -m identity.cli generate-d1 --benchmark-stack --scale $(D1_SCALE)
-	$(COMPOSE) run --rm --no-deps seed-catalog python manage.py generate_d1 --benchmark-stack --scale $(D1_SCALE)
-	$(COMPOSE) run --rm --no-deps notification python -m notifier.benchmark --benchmark-stack --scale $(D1_SCALE)
+	$(COMPOSE) run --rm --build --no-deps seed python -m identity.cli generate-d1 --benchmark-stack --scale $(D1_SCALE)
+	$(COMPOSE) run --rm --build --no-deps seed-catalog python manage.py generate_d1 --benchmark-stack --scale $(D1_SCALE)
+	$(COMPOSE) run --rm --build --no-deps notification python -m notifier.benchmark --benchmark-stack --scale $(D1_SCALE)
 
 .PHONY: load-test
 load-test: ## k6 load profiles LP-1/LP-2 (B-42)

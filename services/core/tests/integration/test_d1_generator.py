@@ -4,7 +4,8 @@ from typing import Any
 
 import pytest
 from django.core.management import CommandError, call_command
-from django.db import models, transaction
+from django.db import connection, models, transaction
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from tests.conftest import ProfileFactory, TokenFactory, auth
 
@@ -123,6 +124,16 @@ def test_d1_is_deterministic() -> None:
             return dict(done.args[0])
 
     assert run() == run()
+
+
+def test_d1_refreshes_index_statistics_after_the_bulk_load() -> None:
+    with CaptureQueriesContext(connection) as queries:
+        generate_d1(SPEC)
+
+    analyze = [q["sql"] for q in queries.captured_queries if q["sql"].startswith("ANALYZE TABLE")]
+    assert len(analyze) == 1
+    assert "`activity`" in analyze[0]
+    assert "`follow`" in analyze[0]
 
 
 def test_d1_is_written_once() -> None:

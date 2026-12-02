@@ -4,12 +4,12 @@ import datetime as dt
 import random
 import uuid
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from itertools import islice
 from typing import Any
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Model, Q
 
 from musicbox_common.benchmark import (
@@ -46,6 +46,37 @@ PUBLIC_DIARY_SHARE = 0.8
 POST_ALBUM_SHARE = 0.4
 COMMENT_ON_POST_SHARE = 0.8
 LIKE_SHARES = (("post", 2 / 3), ("review", 7 / 30))
+COUNTER_BACKFILL = (
+    """UPDATE post JOIN (SELECT post_id, COUNT(*) AS n FROM post_like GROUP BY post_id) AS c
+    ON c.post_id = post.id SET post.like_count = c.n""",
+    """UPDATE review JOIN (SELECT review_id, COUNT(*) AS n FROM review_like GROUP BY review_id) AS c
+    ON c.review_id = review.id SET review.like_count = c.n""",
+    """UPDATE comment JOIN (SELECT comment_id, COUNT(*) AS n FROM comment_like GROUP BY comment_id)
+    AS c ON c.comment_id = comment.id SET comment.like_count = c.n""",
+    """UPDATE post JOIN (SELECT post_id, COUNT(*) AS n FROM comment
+    WHERE post_id IS NOT NULL GROUP BY post_id) AS c
+    ON c.post_id = post.id SET post.comment_count = c.n""",
+    """UPDATE review JOIN (SELECT review_id, COUNT(*) AS n FROM comment
+    WHERE review_id IS NOT NULL GROUP BY review_id) AS c
+    ON c.review_id = review.id SET review.comment_count = c.n""",
+)
+LOADED_MODELS: tuple[type[Model], ...] = (
+    UserProfile,
+    Artist,
+    Album,
+    AlbumArtist,
+    AlbumRatingStats,
+    Follow,
+    Rating,
+    Review,
+    DiaryEntry,
+    Post,
+    Comment,
+    PostLike,
+    ReviewLike,
+    CommentLike,
+    Activity,
+)
 CONTENT_MODELS: tuple[type[Model], ...] = (Follow, Rating, Review, DiaryEntry, Post, Comment)
 
 
@@ -76,7 +107,16 @@ def generate_d1(spec: D1Spec) -> D1Report:
             "A partial D-1 dataset is present. Recreate the benchmark Compose project."
         )
     with transaction.atomic():
-        return _Generator(spec).run()
+        report = _Generator(spec).run()
+    _refresh_statistics()
+    return report
+
+
+def _refresh_statistics() -> None:
+    tables = ", ".join(f"`{model._meta.db_table}`" for model in LOADED_MODELS)
+    with connection.cursor() as database:
+        database.execute(f"ANALYZE TABLE {tables}")
+        database.fetchall()
 
 
 def _d1_users() -> Q:
@@ -112,14 +152,10 @@ class _Generator:
         self.reviews: list[Stamped] = []
         self.posts: list[Stamped] = []
         self.comments: list[Stamped] = []
-        self.likes: Counter[uuid.UUID] = Counter()
-        self.comment_counts: Counter[uuid.UUID] = Counter()
-        self.activities: list[Activity] = []
+        self.activities: list[
+            tuple[Verb, uuid.UUID, uuid.UUID | None, dt.datetime, str, uuid.UUID]
+        ] = []
         self.activity_rng = d1_random("core.activities")
-        self.review_rows: list[Review] = []
-        self.post_rows: list[Post] = []
-        self.comment_rows: list[Comment] = []
-        self.like_rows: list[tuple[str, list[Model]]] = []
 
     def run(self) -> D1Report:
         self._profiles()
@@ -130,8 +166,8 @@ class _Generator:
         self._posts()
         self._comments()
         self._likes()
-        self._save_counted_content()
-        self._save("activity", self.activities)
+        self._backfill_counters()
+        self._save("activity", self._activity_rows())
         return self.report
 
     def _save(self, kind: str, rows: Iterable[Model]) -> None:
@@ -266,7 +302,7 @@ class _Generator:
                 self._activity(Verb.REVIEW, user, album, at, review_id=review.id)
             else:
                 self._activity(Verb.RATING, user, album, rating.at, rating_id=rating.id)
-        self.review_rows = rows
+        self._save("review", rows)
 
     def _diary(self) -> None:
         rng = d1_random("core.diary")
@@ -312,7 +348,7 @@ class _Generator:
                 rows.append(post)
                 self.posts.append(Stamped(post.id, user, at))
                 self._activity(Verb.POST, user, album, at, post_id=post.id)
-        self.post_rows = rows
+        self._save("post", rows)
 
     def _comments(self) -> None:
         rng = d1_random("core.comments")
@@ -330,8 +366,7 @@ class _Generator:
             )
             rows.append(comment)
             self.comments.append(Stamped(comment.id, comment.author_id, at))
-            self.comment_counts[target.id] += 1
-        self.comment_rows = rows
+        self._save("comment", rows)
 
     def _likes(self) -> None:
         rng = d1_random("core.likes")
@@ -345,7 +380,6 @@ class _Generator:
                 edges.setdefault((user, target.id), target)
             rows = []
             for (user, target_id), target in sorted(edges.items()):
-                self.likes[target_id] += 1
                 rows.append(
                     model(
                         user_id=user,
@@ -353,7 +387,7 @@ class _Generator:
                         **{f"{kind}_id": target_id},
                     )
                 )
-            self.like_rows.append((f"{kind}_like", rows))
+            self._save(f"{kind}_like", rows)
 
     def _like_plan(self) -> list[tuple[str, type[Model], list[Stamped], int]]:
         total = self.spec.likes
@@ -365,32 +399,27 @@ class _Generator:
             ("comment", CommentLike, self.comments, total - posts - reviews),
         ]
 
-    def _save_counted_content(self) -> None:
-        counted: list[Post | Review] = [*self.post_rows, *self.review_rows]
-        for row in counted:
-            row.like_count = self.likes[row.id]
-            row.comment_count = self.comment_counts[row.id]
-        for comment in self.comment_rows:
-            comment.like_count = self.likes[comment.id]
-        self._save("post", self.post_rows)
-        self._save("review", self.review_rows)
-        self._save("comment", self.comment_rows)
-        for kind, rows in self.like_rows:
-            self._save(kind, rows)
+    def _backfill_counters(self) -> None:
+        with connection.cursor() as database:
+            for statement in COUNTER_BACKFILL:
+                database.execute(statement)
 
     def _activity(
         self, verb: Verb, actor: uuid.UUID, album: uuid.UUID | None, at: dt.datetime, **source: Any
     ) -> None:
-        self.activities.append(
-            Activity(
+        (column, source_id), *_ = source.items()
+        self.activities.append((verb, actor, album, at, column, source_id))
+
+    def _activity_rows(self) -> Iterator[Activity]:
+        for verb, actor, album, at, column, source_id in self.activities:
+            yield Activity(
                 id=d1_uuid7(at, self.activity_rng),
                 actor_id=actor,
                 verb=verb,
                 album_id=album,
                 created_at=at,
-                **source,
+                **{column: source_id},
             )
-        )
 
     def _spread(self, total: int) -> list[int]:
         base, extra = divmod(total, len(self.users))
