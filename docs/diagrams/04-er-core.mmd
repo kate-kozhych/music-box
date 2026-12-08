@@ -217,6 +217,7 @@ erDiagram
         uuid event_id PK
         varchar type
         json payload
+        varchar correlation_id "request id, nullable"
         datetime occurred_at
         datetime published_at
     }

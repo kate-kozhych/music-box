@@ -1,4 +1,5 @@
 %% Musicbox 2.0 — main flow: search album -> rate/review -> follower's feed -> notification
+%% Revised 2026-12-02 to match the code: LATERAL feed query, select_related enrichment, relay via the Celery broker (Redis db1), processed_events written after the handler, polling lag.
 sequenceDiagram
     autonumber
     actor A as Ann (author)
@@ -39,29 +40,34 @@ sequenceDiagram
 
     B->>G: GET /api/v1/feed
     G->>C: forward
-    C->>DB: activity JOIN follow JOIN user_profile, keyset, LIMIT 21
-    C->>DB: batch-load reviews, albums, liked_by_me
+    C->>DB: followees + self JOIN active user_profile JOIN LATERAL (latest visible activity per actor), keyset, LIMIT 21
+    C->>DB: load the 20 activities with actor, album and source (one joined query), then liked_by_me and current review ratings
     C-->>B: 200 items (Ann's REVIEW first)
 
     B->>G: PUT /api/v1/reviews/{id}/like
     G->>C: forward
     C->>DB: one transaction: insert review_like, like_count + 1, insert outbox core.like.created.v1
     C-->>B: 204
-    C->>W: on_commit: enqueue relay
-    W->>DB: SELECT unpublished outbox FOR UPDATE SKIP LOCKED
-    W->>Q: publish to musicbox.events (publisher confirm)
-    W->>DB: mark published
+    C->>R: on_commit: enqueue publish_outbox (Celery broker, db1)
+    R->>W: deliver the task
+    Note over W: also a beat sweep every 5 s if the enqueue was lost
+    W->>DB: one transaction: SELECT unpublished outbox FOR UPDATE SKIP LOCKED LIMIT 100
+    W->>Q: publish to musicbox.events (publisher confirm, mandatory)
+    W->>DB: mark published, commit
     Q->>N: deliver from notif.core-events
-    N->>M: insert processed_event (duplicate: ack and stop)
+    N->>M: find processed_event (found: ack and stop)
     N->>N: recipient = review author (Ann), not self
-    N->>M: insert notification if dedupe_key absent
+    N->>M: upsert notification by dedupe_key ($setOnInsert)
+    N->>M: insert processed_event (after the handler, not atomic with it)
     N-->>Q: ack
+    Note over N,M: the notification now exists on the server (NFR-082 target: p95 ≤ 2 s, unmeasured)
 
-    loop every 60 s while the tab is visible
+    loop every 60 s while the tab is visible (and on return if the last fetch is older than 30 s)
         A->>G: GET /api/v1/notifications/unread-count
         G->>N: forward
         N-->>A: 200 {count: 1}
     end
+    Note over A: the badge can lag the server by up to one polling interval
     A->>G: GET /api/v1/notifications
     G->>N: forward
     N-->>A: 200 LIKE by Ben on your review

@@ -12,6 +12,10 @@
 |---|---|
 | 0.1 (Phase 2) | Initial backlog, architecture‑neutral |
 | 0.2 (Phase 3) | Added the microservice items B‑46…B‑49, B‑51, B‑52. Resized B‑02 (M → L) and B‑04 (M → S, content moved to B‑46). Moved notifications into the Notification Service (B‑29, B‑30, B‑51). B‑06 now includes JWKS and Redis auth state. **Deferred** B‑17, B‑31 and the partial features listed in §5. Raised B‑10 (avatars) and B‑28 (explore feed) to **Must**, because both are commitments in the submitted thesis description. Added the end‑of‑M1 checkpoint. Recomputed §6 |
+| 0.2 + note (2026‑12‑02) | Author's target‑scope decision: B‑17 and B‑31 moved from Deferred to target‑mandatory (planned); B‑53 added (new‑follower email). None of the three is implemented |
+| 0.2 + note (2026‑12‑03) | B‑53 revised: Amazon SES SMTP (sandbox, one allowed recipient) replaces Mailpit; no Compose change. Still planned, not implemented |
+| 0.2 + note (2026‑12‑04) | B‑17, B‑31 and B‑53 implemented and tested; B‑53 is disabled by default and its real SES sandbox demonstration has not been run. Top‑rated Discover ranking added to C06 (`planned-features.md` §3A). Live discography browse (AQ‑1) not implemented |
+| 0.2 + note (2026‑12‑08) | Author decisions EQ‑2, EQ‑5…EQ‑10, SQ‑1, SQ‑2, AQ‑1, AQ‑2 recorded; B‑54 (email opt‑out) added, planned, not implemented |
 
 ---
 
@@ -75,7 +79,7 @@
 | B‑15 | CO | Album search API (local FULLTEXT + cached external merge, degraded mode) | US‑016 | Must | B‑13, B‑14 | 20 | M | — |
 | B‑16 | CO | Album page API: on‑demand import, lazy refresh task, viewer state, attribution | US‑013, US‑017 | Must | B‑15 | 21 | M | — |
 | B‑18 | CO | Attribution + licence notice data | US‑017 AC6 | Must | B‑16 | 22 | S | "Listen on" links and genre browsing **Deferred** |
-| B‑17 | CO | Artist page API | US‑015 | **Deferred** | B‑16 | — | S | Post‑MVP |
+| B‑17 | CO, FE | Artist page API ~~(Core only)~~; *2026‑12‑02:* API + page + linked album credit, minimal scope | US‑015 | ~~**Deferred**~~ **Target‑mandatory** (2026‑12‑02) · **Done 2026‑12‑04** (minimal scope; no live discography browse, no genres) | B‑16 | — | S | ~~Post‑MVP~~ `planned-features.md` §3; live discography browse is AQ‑1 |
 | **M3 — Ratings, reviews and listening diary** |||||||||
 | B‑19 | CO | Ratings + album stats (in‑transaction counters, rebuild task) | US‑019 | Must | B‑16, B‑07 | 23 | M | DR‑10…13 |
 | B‑20 | CO | Reviews (one per album, optional rating, lists recent/popular) + domain events | US‑020…022 | Must | B‑19 | 24 | M | DR‑14, DR‑15 |
@@ -91,7 +95,9 @@
 | B‑28 | CO | Explore (global) feed + type filter | US‑031 | **Must** (thesis: "globalna tablica") | B‑27 | 32 | S | — |
 | B‑29 | NO | Notification rules for LIKE/COMMENT (REPLY when replies are built), cleanup on content removal/user deletion; Core deletion cleanup task | US‑036, US‑009 | Must | B‑24, B‑25, B‑51 | 33 | M | DR‑40…45 |
 | B‑30 | NO | Mark one/all as read; actor join from snapshots | US‑037 | Must | B‑29 | 34 | S | — |
-| B‑31 | CO | User search | US‑012 | **Deferred** | B‑09 | — | S | Post‑MVP |
+| B‑31 | CO, FE | User search ~~(Core only)~~; *2026‑12‑02:* API + People tab on `/search` | US‑012 | ~~**Deferred**~~ **Target‑mandatory** (2026‑12‑02) · **Done 2026‑12‑04** | B‑09 | — | S | ~~Post‑MVP~~ `planned-features.md` §2 |
+| B‑53 | X (common, ID, NO, Compose) | *(new 2026‑12‑02)* Email to the followed user on a new follow: private contact event, Notification contacts + email jobs + SMTP sender with retries, ~~Mailpit for the demo, external SMTP by settings~~ *2026‑12‑03:* Amazon SES SMTP with TLS, allow‑list of recipients (one demo address in the SES sandbox), settings and `.env.example` keys, README section; no Compose change; test of the resend window after a stop between SES acceptance and `sent` (`planned-features.md` §1.6; written and passing 2026‑12‑04) | US‑048 (FR‑083) | **Target‑mandatory** · **Implemented and tested 2026‑12‑04** (fake sender, local SMTP stub; disabled by default); real SES sandbox demonstration **not run** | B‑11, B‑51 | — | M | `planned-features.md` §1; open questions EQ‑2, EQ‑5…EQ‑10 |
+| B‑54 | NO, FE | *(new 2026‑12‑08)* Email opt‑out: per‑user setting "Email me when someone follows me" (default on), own‑user endpoint, Settings toggle, sender skip `recipient_opted_out` | US‑048 AC9 (FR‑083) | **Target‑mandatory, planned, not implemented** | B‑53 | — | S | `planned-features.md` §1.10; author decision EQ‑2 |
 | **M6 — Frontend completion and integration** |||||||||
 | B‑32 | FE | Skeleton: routing, layout, tokens, three generated RTK Query APIs, auth with single‑flight refresh, shared states, Storybook setup | US‑041…043, US‑003 AC7 | Must | B‑06 (after M1) | 35 | L | — |
 | B‑33 | FE | Auth, profile, settings, avatar, followers/following screens | US‑001…011 | Must | B‑32, B‑09…B‑11 | 36 | M | — |
@@ -109,7 +115,7 @@
 | B‑43 | X | Accessibility audit + security checks (ZAP, audits, gitleaks) | NFR‑037, NFR‑040, NFR‑051 | Must | B‑39 | 47 | S | — |
 | B‑45 | X | Documentation, ADR finalisation, clean‑machine README check | NFR‑001, NFR‑006, NFR‑078 | Must | all | 49 | M | — |
 
-**Implementation update (2026-12-02):** B‑38 and B‑39 are committed on the local branch `feat/frontend-admin-moderation` together with B‑40 (demo seed, D‑1 generator) and B‑41 (Playwright suite); none of it is pushed or merged. B‑42 (k6) and B‑43 (security checks) were not done; NFR‑010…015 and NFR‑081/082 are unmeasured. Validation and limitations: `evaluation/acceptance.md`.
+**Implementation update (2026-12-02):** B‑38 and B‑39 are committed on the local branch `feat/frontend-admin-moderation` together with B‑40 (demo seed, D‑1 generator) and B‑41 (Playwright suite); ~~none of it is pushed or merged.~~ *Update (2026-12-02, evening):* `feat/frontend-admin-moderation`, `test/demo-seed-e2e` and `docs/acceptance-prep` were merged into `main` with merge commits `8713d1d`, `4e4ab10` and `b4b2569`, followed by the documentation commit `31440ae`; `origin/main` pointed to `31440ae` when this note was written. GitHub Actions results for these commits were not checked. B‑42 (k6) and B‑43 (security checks) were not done; NFR‑010…015 and NFR‑081/082 are unmeasured. Validation and limitations: `evaluation/acceptance.md`.
 
 **Final completion phase (2026-12-02):** Pass 1 = B‑40 demo seed and D‑1 generator, B‑41 browser suite, failure/recovery scenarios (`docs/evaluation/pass1.md`). The planned Pass 2 (performance and propagation measurements, B‑42/NFR‑081/082, limited security checks B‑43) and Pass 3 were replaced on 2026-12-02 by acceptance preparation: one feed-latency investigation, a final test run, startup instructions, the author's manual checklist and documentation reconciliation (`evaluation/acceptance.md`, `acceptance/`). B‑42 and B‑43 were not carried out.
 
@@ -128,11 +134,13 @@ After B‑51, compare actual days spent on M1 with the estimate (M1 lower bound 
 
 ## 5. Deferred Up Front, and the Remaining Cut Line
 
-**Deferred now** (not counted in §6): artist page (B‑17), user search (B‑31), favourites (US‑007), comment replies (US‑034), content‑owner comment deletion (US‑035 AC2), role‑change API/UI (US‑040 AC3), "listen on" links and genre browsing (FR‑027/028), S3 adapter, usability study (NFR‑057), Lighthouse budget (NFR‑017).
+*Target scope decision (author, 2026-12-02):* artist page (B‑17, minimal), user search (B‑31) and the new‑follower email (B‑53, new) are mandatory for the target version. *2026‑12‑04:* all three are implemented (B‑53 disabled by default, its SES demonstration pending); they are not counted in the historical §6 totals. The list below is kept as the Phase 3 deferral record; for B‑17 and B‑31 it is superseded by this decision.
+
+**Deferred now** (not counted in §6): ~~artist page (B‑17), user search (B‑31),~~ favourites (US‑007), comment replies (US‑034), content‑owner comment deletion (US‑035 AC2), role‑change API/UI (US‑040 AC3), "listen on" links and genre browsing (FR‑027/028), S3 adapter, usability study (NFR‑057), Lighthouse budget (NFR‑017).
 
 **Kept despite being cheap to cut**, because they're thesis commitments: avatars (B‑10), explore/global feed (B‑28).
 
-**Remaining cut line if needed:** (1) change password + delete account (US‑008/009 → post‑MVP); (2) circuit breaker and refresh‑reuse detection; (3) the email channel is already Could; (4) the simplifications in `architecture.md` §10.2.
+**Remaining cut line if needed:** (1) change password + delete account (US‑008/009 → post‑MVP); (2) circuit breaker and refresh‑reuse detection; (3) the email channel is already Could *(superseded 2026‑12‑02: the new‑follower email is target‑mandatory, B‑53)*; (4) the simplifications in `architecture.md` §10.2.
 
 **Never cut:** permission tests (B‑07), offline mode (B‑14), feed performance (B‑42), E2E (B‑41), documentation (B‑45).
 

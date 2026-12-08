@@ -42,6 +42,7 @@ erDiagram
         uuid event_id PK
         varchar type "e.g. identity.user.registered.v1"
         jsonb payload
+        varchar correlation_id "request id, nullable"
         timestamptz occurred_at
         timestamptz published_at "null until relayed"
     }

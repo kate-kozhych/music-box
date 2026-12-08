@@ -1,4 +1,6 @@
 %% Musicbox 2.0 — RabbitMQ topology (quorum queues, delivery limit 5, dead-lettering)
+%% Revised 2026-12-02 (target scope): the identity.contact.email_set.v1 event and its binding were planned.
+%% Revised 2026-12-04: implemented; only notif.identity-events binds identity.contact.#.
 flowchart LR
     idp["Identity<br/>outbox relay"] -->|"identity.user.registered.v1<br/>identity.user.profile_updated.v1<br/>identity.user.status_changed.v1<br/>identity.user.deleted.v1"| ex
     corep["Core worker<br/>outbox relay"] -->|"core.follow.created.v1<br/>core.like.created.v1<br/>core.comment.created.v1<br/>core.content.removed.v1<br/>core.content.restored.v1"| ex
@@ -8,6 +10,8 @@ flowchart LR
 
     ex -->|"identity.user.#"| q1["core.identity-events<br/>(quorum)"]
     ex -->|"identity.user.#"| q2["notif.identity-events<br/>(quorum)"]
+    idp -->|"identity.contact.email_set.v1<br/>(private: email address)"| ex
+    ex -->|"identity.contact.# (Notification only)"| q2
     ex -->|"core.follow.#, core.like.#,<br/>core.comment.#, core.content.#"| q3["notif.core-events<br/>(quorum)"]
 
     q1 --> c1["Core consumer"]

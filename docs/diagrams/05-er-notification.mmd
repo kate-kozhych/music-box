@@ -2,6 +2,8 @@
 erDiagram
     USER_SNAPSHOT ||--o{ NOTIFICATION : "recipient"
     USER_SNAPSHOT ||--o{ NOTIFICATION : "actor"
+    USER_SNAPSHOT ||--o| EMAIL_CONTACT : "address of"
+    NOTIFICATION ||--o| EMAIL_JOB : "FOLLOW email for"
 
     NOTIFICATION {
         objectid _id PK
@@ -29,11 +31,32 @@ erDiagram
     }
     PROCESSED_EVENT {
         uuid _id PK "event id"
-        date processed_at "TTL 30 days"
+        string type "event type"
+        date processed_at "written after the handler, TTL 30 days"
     }
     CONTENT_STATE {
         string _id PK "type:id reference"
         enum state "visible | hidden | deleted"
         int version "occurred_at in microseconds; visibility changes"
         date settled_at "visible: TTL 30 days; hidden/deleted: null"
+    }
+    EMAIL_CONTACT {
+        uuid _id PK "user id"
+        string email "private; from identity.contact.email_set"
+        int contact_version "newer wins"
+        date updated_at
+    }
+    EMAIL_JOB {
+        string _id PK "FOLLOW|recipient|actor"
+        uuid recipient_id
+        uuid actor_id
+        string notification_key "dedupe_key of the FOLLOW notification"
+        enum status "pending | sending | sent | skipped | failed"
+        int attempts "at most 5"
+        date next_attempt_at
+        date lease_until "claim lease"
+        string skip_reason
+        string error_code "error class or smtp_<code>"
+        string provider_message_id "SES id on acceptance"
+        date finished_at "TTL 30 days"
     }

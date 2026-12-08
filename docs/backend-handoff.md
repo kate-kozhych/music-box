@@ -3,6 +3,8 @@
 Updated 2026-11-26. M5 baseline: `feat/feed-notifications`, `45fd01c`; erasure/retention corrections: `de98e33` (Identity) and `799fb56` (Notification). This document distinguishes implemented backend scope from remaining evaluation and frontend work.
 
 > **Status note (2026-12-01).** This is the backend handoff as written on 2026-11-26; it is kept as a historical record. Statements marked *Superseded* describe the frontend before B-32–B-37. Current frontend state: B-32 is on `main` (PR #5, `0fc9903`); B-33–B-37 were merged into `main` on 2026-12-01 (`948c298`); B-38 is on the unmerged branch `feat/frontend-admin-moderation`; the gateway image builds and serves the SPA at `/`; the generated clients are regenerated from the committed contracts and checked by `make contracts-check`. B-39 and M7 remain. Frontend evidence is listed in `documentation-audit.md` §2.
+>
+> *Update (2026-12-02, evening):* `feat/frontend-admin-moderation`, `test/demo-seed-e2e` and `docs/acceptance-prep` were merged into `main` with merge commits `8713d1d`, `4e4ab10` and `b4b2569`, followed by the documentation commit `31440ae`; `origin/main` pointed to `31440ae` when this note was written. GitHub Actions results for these commits were not checked. The sentence above about B‑38 on an unmerged branch is therefore superseded. Later code‑to‑document corrections: `documentation-reconciliation.md`.
 
 ## Implemented scope
 
@@ -16,7 +18,7 @@ Updated 2026-11-26. M5 baseline: `feat/feed-notifications`, `45fd01c`; erasure/r
 | Notifications | FOLLOW/LIKE/COMMENT, recipient isolation, actor projection enrichment, unread count, mark-one/all-read, moderation and deletion handling |
 | Erasure/recovery | Permanent minimal deletion guards, retry-safe Core account cleanup and explicit retained-event replay; see ADR-0010 |
 
-Deferred: artist pages, genre browsing, favourites, user search, replies, parent-content-owner comment deletion, role changes, audio streaming, chat, recommendations and cloud adapters. A nullable parent field or reserved event enum does not imply an implemented replies API.
+Deferred: artist pages, genre browsing, favourites, user search, replies, parent-content-owner comment deletion, role changes, audio streaming, chat, recommendations and cloud adapters. A nullable parent field or reserved event enum does not imply an implemented replies API. *Note (2026-12-02):* artist pages, user search and a new‑follower email are now in the target scope (planned, not implemented; `planned-features.md`). This handoff describes the state at its date. *Update (2026‑12‑04):* artist pages, user search and the email channel (off by default) are implemented; see `planned-features.md` §0.
 
 ## Frontend contract and permission rules
 

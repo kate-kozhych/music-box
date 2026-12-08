@@ -13,6 +13,10 @@
 
 **Implementation note (2026-12-01).** This document remains the original requirements specification and is not rewritten to match the code. Items deferred during Phase 3 are listed in `backlog.md` §5 (for example replies FR‑048/US‑034, user search US‑012, artist pages US‑015, favourites US‑007, role change US‑040 AC3 and content‑owner comment deletion US‑035 AC2). Implementation state and evidence are in `backlog.md` §2, `backend-handoff.md` and `documentation-audit.md`.
 
+**Target scope decision (author, 2026-12-02).** Three features that were deferred or optional are now **mandatory for the target version**: user search (FR‑016, US‑012), the artist page (FR‑022, US‑015, minimal scope) and an email notification about a new follower (FR‑083, US‑048, new; *revised 2026‑12‑03:* sent through the Amazon SES SMTP interface, demonstrated in the SES sandbox to one allowed address, instead of Mailpit). Status: **planned, not yet implemented**; nothing about them was built, tested or measured, and they did not exist during any check recorded before this date. The agreed minimal scope, proposed contracts and open questions are in `planned-features.md`. Statements below that call these features deferred, excluded or optional are kept as history of the Phase 3 plan and are superseded by this decision.
+
+**Implementation status (2026-12-04).** User search (FR‑016, US‑012) and the minimal artist page (FR‑022, US‑015 AC1 without genres, AC3, AC4) are **implemented and tested**. The new‑follower email (FR‑083, US‑048) is **implemented and tested with a fake sender and a local SMTP stub**, disabled by default; the real SES sandbox demonstration (US‑048 AC6: accepted by SES and seen in the mailbox) **has not been run**. Not implemented: US‑015 AC2 (live discography browse, AQ‑1) and artist genres (AQ‑2). A top‑rated album ranking (`GET /discover/albums?sort=top_rated`, decision of 2026‑12‑04, `planned-features.md` §3A) was added alongside. Test runs: `evaluation/target-scope-2026-12-04.md`. *Update 2026‑12‑08:* the author decided the open questions (`planned-features.md` §1.8, §2.7, §3.8). New and **not implemented**: a per‑user email opt‑out (US‑048 AC9, B‑54). US‑015 AC2 stays unmet as a deliberate limitation.
+
 **Scope of this phase.** This document defines requirements only. It doesn't choose the final architecture or framework (that's Phase 3), and it contains no application code.
 
 **Keywords.** *Must / Should / Could* follow MoSCoW. "Must" items define the MVP acceptance line. "Should" items are planned but can be cut if time runs out (see `docs/backlog.md` §5). "Could" items are optional.
@@ -21,7 +25,7 @@
 
 ---
 
-**Implementation clarifications (2026-11-26):** public popular albums (`GET /discover/albums`, C06) are an approved addition. Replies, favourites, artist pages, user search, role changes and parent-content-owner comment deletion remain deferred per the backlog. Blocking preserves stored likes but excludes them from visible counters; unblocking rebuilds those counters. Account deletion physically removes owned likes and rebuilds counts. Unblocking an already active account is idempotent `204`. Backend implementation and passing functional tests do not establish the M1 capacity checkpoint or M7 latency/security/evaluation gates. See `backend-handoff.md` and ADR-0010.
+**Implementation clarifications (2026-11-26):** public popular albums (`GET /discover/albums`, C06) are an approved addition. Replies, favourites, artist pages, user search, role changes and parent-content-owner comment deletion remain deferred per the backlog. *Update (2026-12-02):* user search and artist pages moved into the target scope (see the target scope decision above); *2026‑12‑04:* both implemented. Blocking preserves stored likes but excludes them from visible counters; unblocking rebuilds those counters. Account deletion physically removes owned likes and rebuilds counts. Unblocking an already active account is idempotent `204`. Backend implementation and passing functional tests do not establish the M1 capacity checkpoint or M7 latency/security/evaluation gates. See `backend-handoff.md` and ADR-0010.
 
 ## 1. Product Overview
 
@@ -102,6 +106,8 @@ These features are **excluded**. They must not show up in the backlog as MVP wor
 
 Also excluded (not in the brief, though common in social networks): reposts/quotes, hashtags, @mentions, image or video posts, private accounts and follow requests, blocking or muting other users, user reports and a report queue, email notifications, track‑level ratings, lists/collections, user‑created catalog entries, **pages**, **groups**, **tags as free‑form labels**, and **scheduled auto‑unblock**. Password reset by email is a *Could* (FR‑012) and isn't part of the MVP acceptance line.
 
+*Target scope note (2026-12-02):* "email notifications" in the list above is superseded for one case only: an email to a user when someone starts following them (FR‑083, US‑048) is mandatory for the target version; *2026‑12‑04:* implemented, disabled by default, real SES demonstration pending. Every other email notification, newsletters and digests stay excluded. In‑app notifications are unchanged.
+
 ---
 
 ## 4. Domain Glossary
@@ -153,7 +159,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 | FR‑013 | The system shall let a user follow another user. The operation is idempotent; self‑follow isn't allowed | Must | US‑010 |
 | FR‑014 | The system shall let a user unfollow a user they follow. The operation is idempotent | Must | US‑010 |
 | FR‑015 | The system shall list a user's followers and the accounts they follow, paginated, and show whether the viewer follows each listed user | Must | US‑011 |
-| FR‑016 | The system shall let anyone search users by username or display‑name prefix | Should | US‑012 |
+| FR‑016 | The system shall let anyone search users by username or display‑name prefix | ~~Should~~ **Must for the target version** (author, 2026‑12‑02; Phase 2 priority was Should) · *implemented 2026‑12‑04* | US‑012 |
 
 ### C3 — Catalog integration
 
@@ -164,7 +170,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 | FR‑019 | The system shall keep at most one local record per MBID for albums, artists and genres | Must | US‑013 |
 | FR‑020 | The system shall lazily refresh cached metadata older than a configurable TTL (default 30 days) when the record is viewed, and never through scheduled bulk polling | Should | US‑013 |
 | FR‑021 | The system shall support an **offline catalog mode** that uses only local data and bundled fixtures, with no outbound calls | Must | US‑014 |
-| FR‑022 | The system shall show an artist page with artist details and their albums/EPs | Should | US‑015 |
+| FR‑022 | The system shall show an artist page with artist details and their albums/EPs | ~~Should~~ **Must for the target version in minimal scope** (author, 2026‑12‑02; Phase 2 priority was Should) · *implemented 2026‑12‑04 in minimal scope (no live discography browse, no genres)* | US‑015 |
 | FR‑023 | The system shall show MusicBrainz attribution and a link to the source entity on album and artist pages | Must | US‑013, US‑017 |
 
 ### C4 — Search and album pages
@@ -232,6 +238,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 | FR‑052 | The system shall list the current user's notifications, newest first, paginated | Must | US‑036 |
 | FR‑053 | The system shall report the user's unread notification count | Must | US‑037 |
 | FR‑054 | The system shall let a user mark one notification, or all of them, as read | Must | US‑037 |
+| FR‑083 | *(target scope, 2026‑12‑02; revised 2026‑12‑03)* The system shall send the followed user an email when someone starts following them, asynchronously, through ~~a configurable SMTP server (Mailpit in the local demo)~~ the **Amazon SES SMTP interface**, enabled by configuration and limited to explicitly allowed recipient addresses (one dedicated demonstration account in the SES sandbox); other users' emails are skipped, never redirected, and in‑app notifications are unaffected | Target‑mandatory · **implemented 2026‑12‑04, disabled by default; real SES demonstration pending** | US‑048 |
 
 ### Moderation and user management
 
@@ -260,7 +267,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 | FR‑065 | The system shall expose liveness and readiness health endpoints | Should | US‑046 |
 | FR‑066 | The repository shall provide one command each to run linting and all automated test suites locally, plus a CI workflow that needs no public deployment | Must | US‑047 |
 
-**Total: 66 functional requirements** (Must 51 · Should 12 · Could 3; v0.2).
+**Total: 66 functional requirements** (Must 51 · Should 12 · Could 3; v0.2). *Update (2026-12-02):* plus FR‑083 (target scope; implemented 2026‑12‑04, SES demonstration pending); FR‑016 and FR‑022 are mandatory for the target version.
 
 ---
 
@@ -419,7 +426,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Edge cases:** a list changes between pages → cursor pagination prevents duplicates and skipped entries.
 
 #### US‑012 — Find users
-- **Area:** Discovery · **Role:** Guest, User · **Priority:** Should · **Covers:** FR‑016
+- **Area:** Discovery · **Role:** Guest, User · **Priority:** ~~Should~~ mandatory for the target version (2026‑12‑02) · **Covers:** FR‑016
 - **Story:** As a visitor, I want to search users by name, so that I can find friends and interesting listeners.
 - **Acceptance criteria**
   1. *Given* a query of 2–50 characters, *then* up to 20 users whose username or display name starts with the query (case‑insensitive) are returned, exact username matches first.
@@ -427,6 +434,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
   3. Blocked users aren't returned to non‑Admins. Emails are never searchable.
 - **Dependencies:** US‑001.
 - **Edge cases:** a query with SQL wildcard characters (`%`, `_`) → treated literally.
+- **Target scope note (2026-12-02):** mandatory for the target version; *2026‑12‑04:* **implemented** (`GET /users`, People tab on `/search`). The agreed minimum adds pagination (20 per page) and a link from each result to the existing profile. Deleted accounts are never returned; blocked accounts only to Admins, marked (P02, C05). API in `api-design.md` §4.2; design in `planned-features.md` §2.
 
 ---
 
@@ -461,7 +469,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Edge cases:** switching from offline to live keeps the existing data (same MBIDs). Fixture files are versioned and their source is attributed (CC0 core data, EXT‑004).
 
 #### US‑015 — View an artist page
-- **Area:** Catalog · **Role:** Guest, User · **Priority:** Should · **Covers:** FR‑022
+- **Area:** Catalog · **Role:** Guest, User · **Priority:** ~~Should~~ mandatory for the target version, minimal scope (2026‑12‑02) · **Covers:** FR‑022
 - **Story:** As a listener, I want an artist page listing their albums and EPs, so that I can explore a discography.
 - **Acceptance criteria**
   1. *Given* a stored artist, *then* the page shows name, type/country (if known), genres and their albums/EPs sorted by first release date, with the average community rating for each album if it has any ratings.
@@ -470,6 +478,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
   4. Unknown artist ID → `404`.
 - **Dependencies:** US‑013.
 - **Edge cases:** artists with > 100 release groups → only the first page is fetched in the MVP, with a "View more on MusicBrainz" link (avoids long chains of rate‑limited calls).
+- **Target scope note (2026-12-02):** mandatory for the target version in a minimal form; *2026‑12‑04:* **implemented** in that form (`GET /artists/{id}`, `/artists/:artistId`); AC2 and genres are not implemented. The agreed minimum is the artist name and the artist's Albums/EPs from the local catalog, reached from the album page, with MusicBrainz attribution, working offline (AC1 without genres, AC3, AC4). AC2 (live discography browse with stubs) is outside the agreed minimum and is an open question (`planned-features.md` §3.4, AQ‑1). *Decided 2026‑12‑08:* AC2 is **not built and not reported as met**; the incomplete discography (local Albums/EPs only) is a deliberate limitation. Genres are not shown and no model is added for them (AQ‑2).
 
 ---
 
@@ -764,6 +773,22 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Dependencies:** US‑036.
 - **Edge cases:** the badge has an accessible name ("3 unread notifications").
 
+#### US‑048 — Receive an email when someone follows me *(target scope, 2026‑12‑02; implemented 2026‑12‑04, disabled by default; AC6 needs the real SES demonstration, not yet run)*
+- **Area:** Notifications · **Role:** User · **Priority:** mandatory for the target version · **Covers:** FR‑083
+- **Story:** As a user, I want an email when someone starts following me, so that I notice new followers without opening the app.
+- **Acceptance criteria** (full list in `planned-features.md` §1.5)
+  1. *Given* the email channel is enabled and B follows me for the first time, *then* I get the in‑app FOLLOW notification as before and one email naming B with a link to B's profile. The follow request doesn't wait for the email.
+  2. *Given* B unfollows and follows me again, or the event is delivered twice, *then* no second email is created.
+  3. *Given* SMTP is unavailable *(2026‑12‑03: SES unreachable or rejecting the credentials or the message)*, *then* the in‑app notification is unaffected and the email is retried a limited number of times. Delivery is at least once per job, not exactly once.
+  4. *Given* I am blocked or deleted, or B is blocked or deleted before sending, *then* no email is sent. Deleting my account removes my address from the Notification Service.
+  5. No API response exposes another user's email (DR‑55); Core never receives it.
+  6. *(2026‑12‑03)* *Given* I am the allowed demonstration recipient, *then* the message is accepted by SES **and** actually appears in my mailbox; acceptance by SES alone does not satisfy this criterion.
+  7. *(2026‑12‑03)* *Given* my address is not on the allow‑list, *then* I still get the in‑app notification, no message is sent to me and none is redirected to the allowed address.
+  8. *(2026‑12‑03)* *Given* no SES settings (email disabled, the default), *then* the local start works as before and in‑app notifications work.
+  9. *(2026‑12‑08, author's decision EQ‑2; planned, not implemented)* *Given* I turned off "Email me when someone follows me" in Settings, *then* new follows still create the in‑app notification and no email is sent to me (`planned-features.md` §1.10).
+- **Dependencies:** US‑010, US‑036.
+- **Edge cases:** ~~in the local demo, mail goes to Mailpit, which accepts and stores messages locally and delivers nothing to real mailboxes~~ *(superseded 2026‑12‑03)*. The demonstration uses the SES sandbox: only verified addresses can receive mail, at most 200 messages per 24 hours and 1 per second. Sending real messages needs internet access and SES SMTP credentials kept outside the repository and the logs (`planned-features.md` §1.4).
+
 ---
 
 ### Moderation and user management
@@ -856,7 +881,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
   2. *Given* images are already built, *then* all services report healthy within 120 s on the reference hardware (NFR‑002).
   3. *Given* `.env.example` unchanged, *then* the system starts in **offline catalog mode** with working demo data (no external accounts needed).
   4. *Given* a required variable is missing or invalid (for example a JWT secret < 32 bytes), *then* the backend exits with a clear error naming the variable (NFR‑036).
-  5. No paid or cloud service is required (NFR‑003). Optional components (for example S3/MinIO, a mail catcher) are disabled by default.
+  5. No paid or cloud service is required (NFR‑003). Optional components (for example S3/MinIO, a mail catcher) are disabled by default. *(2026‑12‑03: the planned email channel uses Amazon SES and is disabled by default; no mail catcher is planned.)*
 - **Dependencies:** B‑02.
 - **Edge cases:** default ports already in use → ports are configurable via `.env`, and the README explains how. A restart keeps the data (named volume). A documented reset command wipes it.
 
@@ -892,7 +917,7 @@ Each FR is verified through the acceptance criteria of the user stories in the l
 - **Dependencies:** B‑01, B‑03.
 - **Edge cases:** CI can't reach MusicBrainz. All tests use fixtures (NFR‑027).
 
-**Total: 47 user stories** (Must 36 · Should 8 · Could 1 · split Must/Should 2: US‑035, US‑040; v0.2). Some Should stories are deferred in the plan (`backlog.md` §5).
+**Total: 47 user stories** (Must 36 · Should 8 · Could 1 · split Must/Should 2: US‑035, US‑040; v0.2). Some Should stories are deferred in the plan (`backlog.md` §5). *Update (2026-12-02):* plus US‑048 (target scope; implemented 2026‑12‑04, SES demonstration pending); US‑012 and US‑015 are mandatory for the target version.
 
 ---
 
@@ -1007,9 +1032,9 @@ Unless the Source column says **External**, every NFR is a **proposed engineerin
 | NFR‑004 | Automatic migrations | 0 manual SQL steps. Migrations apply automatically at start (or via a one‑off service started by the same command) | Clean‑start test. CI migration test (NFR‑074) | Must |
 | NFR‑005 | Seed data | An idempotent seed (US‑045) in ≤ 60 s. Documented demo credentials | Run twice in CI; assert counts are unchanged after the second run | Must |
 | NFR‑006 | Setup documentation | The README covers prerequisites, setup, start/stop/reset, seed, test commands, ports, and the variables in `.env.example` (each with a comment). 100 % of variables read by the code appear in `.env.example` | A script compares settings fields with `.env.example`; reviewed during the clean‑machine walkthrough | Must |
-| NFR‑007 | Infrastructure footprint | *(v0.2)* **One** Compose project with ≤ 11 long‑running containers in the default profile, no external networks, no cloud services, and only the gateway port published | `docker compose ps` count in the evaluation report | Should |
+| NFR‑007 | Infrastructure footprint | *(v0.2)* **One** Compose project with ≤ 11 long‑running containers in the default profile, no external networks, no cloud services, and only the gateway port published. *Note (2026‑12‑03):* the target‑scope email (US‑048) uses Amazon SES, an external service reached over SMTP only when the channel is enabled, so it adds no container and no published port and needs no exception from this requirement. The 2026‑12‑02 Mailpit plan would have added a twelfth container and port 8025; it is superseded. With the channel disabled (default), the default profile uses no cloud service* | `docker compose ps` count in the evaluation report | Should |
 | NFR‑008 | Host portability | Runs on macOS and Linux (x86‑64 and arm64). Windows via WSL2 is documented but best‑effort | Walkthrough on ≥ 2 host OS / architecture combinations | Should |
-| NFR‑009 | Optional cloud adapters | If AWS (for example S3 for avatars) is used, it's behind a configuration switch that's off by default, and the system stays fully functional without it | Config test: default settings contain no cloud endpoints | Could |
+| NFR‑009 | Optional cloud adapters | If AWS (for example S3 for avatars) is used, it's behind a configuration switch that's off by default, and the system stays fully functional without it. *Note (2026‑12‑03):* the planned SES email channel (US‑048) follows this rule: `NOTIF_EMAIL_ENABLED=false` by default, no SES endpoint or credential in default settings. Whether the SES delivery check is exempt from the NFR‑003 offline run is open question EQ‑8* | Config test: default settings contain no cloud endpoints | Could |
 
 ### 8.3 Performance
 
@@ -1109,6 +1134,13 @@ These requirements implement the external obligations in §9.1.
 
 **Total: 72 NFRs** (Must 44 · Should 23 · Could 4 · 1 reported only; numbered NFR‑001…NFR‑082 with gaps between groups; v0.2) plus **7 externally mandated requirements** (EXT‑001…EXT‑007).
 
+*Clarifications (2026-12-02), targets unchanged:*
+
+- **NFR‑032** lists block, deletion and role change. It does not list password change. As implemented, a password change revokes the other sessions' refresh tokens (US‑008 AC1) but not their access tokens, which stay valid until they expire (≤ 15 min). Immediate revocation of the other sessions is a **proposed security improvement** (author, 2026-12-02), not a decided or implemented requirement.
+- **US‑009 AC1** says the avatar file is removed "in one transaction" with the tombstone. As implemented, the database transaction cannot cover the file system: the file is deleted after the commit, and a storage error can leave an orphan file. This is a deviation from the literal wording; the operation as a whole is not atomic.
+- **NFR‑082** "notification visible" is ambiguous: it can mean available through `GET /notifications`, or shown in the SPA. *Proposal for discussion (author, 2026-12-02):* measure (a) the delay until the notification is available through the API and (b) the delay until it is shown in the SPA, and apply the 2 s target to (a). This is a proposed clarification, not a confirmation of the original meaning and not a result. The SPA polls the unread count every 60 s (US‑036 AC6, PD‑14), so (b) is bounded by polling. Neither delay has been measured.
+- Implementation status and evidence: `documentation-reconciliation.md`.
+
 ---
 
 ## 9. External Dependencies
@@ -1156,10 +1188,10 @@ Sources were checked on 2026‑10‑16: MusicBrainz API documentation, "Rate Lim
 | A‑06 | All text is English. Unicode content (e.g. Polish, Japanese, Cyrillic) must be stored and displayed correctly, but the UI isn't translated | — |
 | A‑07 | Demo scale is small (tens of real users). D‑1 (1,000 synthetic users) is enough for the performance evaluation | — |
 | A‑08 | Changing your email isn't needed in the MVP (no email verification exists) | Add a Could story |
-| A‑09 | Email verification at registration isn't required (no outbound email in the MVP) | Requires a mail catcher; affects US‑001 |
+| A‑09 | Email verification at registration isn't required (no outbound email in the MVP) | Requires a mail catcher; affects US‑001. *Update (2026-12-02):* the target version adds outbound email for one case (US‑048, implemented 2026‑12‑04, off by default); email verification stays out of scope. *Update (2026‑12‑03):* that email goes through Amazon SES SMTP, not a mail catcher |
 | A‑10 | MusicBrainz first‑release dates are imprecise, so diary dates aren't validated against them | — |
 | A‑11 | "Album reviews or updates from artists" in the product concept refers to **user** reviews about artists' albums. Verified artist accounts aren't part of the MVP | Would need a new role, contradicting the 3‑role constraint |
-| A‑12 | "Discover users through their musical interests" is met in the MVP by public profiles, follower lists, user search and the explore feed. Taste‑matching is a future extension (it's a recommendation feature) | — |
+| A‑12 | "Discover users through their musical interests" is met in the MVP by public profiles, follower lists, user search *(target scope 2026‑12‑02; implemented 2026‑12‑04)* and the explore feed. Taste‑matching is a future extension (it's a recommendation feature) | — |
 
 ### 10.2 Proposed decisions requiring approval
 
@@ -1195,6 +1227,7 @@ Sources were checked on 2026‑10‑16: MusicBrainz API documentation, "Rate Lim
 | OQ‑06 | Is password reset expected by examiners? | Supervisor | FR‑012 priority |
 | OQ‑07 | Should "listen on" links (FR‑028) include Spotify URLs taken from MusicBrainz, given that Spotify *sync* is out of scope? | Author | FR‑028 |
 | OQ‑08 | Exact classification of genres/tags as core or supplementary MusicBrainz data, and the consequences for share‑alike on derived data | Author (check MusicBrainz Database page) | NFR‑065 wording |
+| OQ‑09 | ~~*(2026‑12‑02)* Open questions of the target‑scope features:~~ **Decided 2026‑12‑08** (all; see `planned-features.md` §1.8, §2.7, §3.8). Earlier text: EQ‑1…EQ‑5 (email; *2026‑12‑03:* EQ‑1, EQ‑3, EQ‑4 settled, EQ‑6…EQ‑10 added for SES), SQ‑1, SQ‑2 (user search), AQ‑1, AQ‑2 (artist page) | Author | `planned-features.md` |
 
 ---
 
@@ -1245,7 +1278,7 @@ The load generator and system run on the same machine. Synthetic data distributi
 | C7 Posts | FR‑039…041 | US‑027…029 | B‑23, B‑36 | ✅ |
 | C8 Unified feed | FR‑042…045 | US‑030, US‑031 | B‑27, B‑28, B‑36 | ✅ |
 | C9 Likes and comments | FR‑046…050 | US‑032…035 | B‑24, B‑25, B‑36 | ✅ |
-| C10 Notifications | FR‑051…054 | US‑036, US‑037 | B‑29, B‑30, B‑37 | ✅ |
+| C10 Notifications | FR‑051…054 (FR‑083 target scope) | US‑036, US‑037, US‑048 | B‑29, B‑30, B‑37, B‑53 | ✅ (FR‑083: implemented and tested with a fake sender and an SMTP stub; real SES demonstration pending) |
 | Moderation / roles | FR‑055…059 | US‑038…040 | B‑07, B‑08, B‑26, B‑38 | ✅ |
 | C11 Responsive frontend | FR‑060…062 | US‑041…043 | B‑32…B‑39 | ✅ |
 | C12 Local deployment | FR‑063…066 | US‑044…047 | B‑01…B‑04, B‑40 | ✅ |

@@ -6,7 +6,7 @@
 | Related | ADR‑0003 (database per service), ADR‑0007 (activity table), `architecture.md` §4 (events that keep projections in sync), `requirements.md` §7 (domain rules DR‑xx) |
 | Diagrams | `diagrams/03-er-identity.mmd`, `diagrams/04-er-core.mmd`, `diagrams/05-er-notification.mmd` (embedded below; the `.mmd` files are the source) |
 
-Favourites, reply links and artist-discography fields shown in the baseline remain deferred design, not implemented endpoints. Additional implementation details and retention limits: ADR-0010 and `backend-handoff.md`.
+Favourites, reply links and artist-discography fields shown in the baseline remain deferred design, not implemented endpoints. *Update (2026-12-04):* the artist page and user search are implemented; the artist page reads the existing `artist` and `album_artist` tables and does not use `discography_fetched_at` or stub albums. The data changes for the target‑scope features (display‑name index, contact outbox event, `email_contacts`, `email_jobs`) are implemented and summarised in §6. Additional implementation details and retention limits: ADR-0010 and `backend-handoff.md`.
 
 **Marking:** **[C]** confirmed by a source document · **[D]** design decision · **[A]** assumption.
 
@@ -75,6 +75,7 @@ erDiagram
         uuid event_id PK
         varchar type "e.g. identity.user.registered.v1"
         jsonb payload
+        varchar correlation_id "request id, nullable"
         timestamptz occurred_at
         timestamptz published_at "null until relayed"
     }
@@ -89,6 +90,8 @@ erDiagram
 | `outbox` | Partial index `WHERE published_at IS NULL`. Relay: `SELECT … FOR UPDATE SKIP LOCKED LIMIT 100` | ADR‑0004 |
 
 **Account deletion [D]:** in one transaction, set `status='deleted'`, set `deleted_at`, null out `password_hash`, `bio` and `avatar_key`, revoke all refresh tokens, and insert the outbox event `identity.user.deleted.v1`. Username and email are released by the partial unique index. The row stays as a tombstone, so audit references and late events remain valid.
+
+*As implemented (2026-12-02, `accounts/handlers.py` `delete_account`):* the transaction also replaces `username` with `deleted_<id>`, `email` with `<id>@deleted.invalid` and `display_name` with `[deleted]`, and rewrites the payloads of this user's `registered`/`profile_updated` outbox rows (published or not) to those values. Before the commit, Identity writes `status=deleted` to the Redis auth state; if Redis fails, the request returns `503` and nothing is committed. If the commit fails, the previous Redis state is restored. The avatar file is deleted after the commit, so a storage error leaves an orphan file; the database transaction does not cover the file system, which deviates from the literal wording of US‑009 AC1. `user_moderation_log` rows and the `status_changed`/`deleted` outbox rows are kept.
 
 **Not in the database:** the signing keys (files in the `identity-keys` volume, generated on first start), login throttling and auth state (Redis).
 
@@ -317,6 +320,7 @@ erDiagram
         uuid event_id PK
         varchar type
         json payload
+        varchar correlation_id "request id, nullable"
         datetime occurred_at
         datetime published_at
     }
@@ -333,7 +337,7 @@ erDiagram
 | Table | Constraints | Indexes (beyond PK/FK) | Rules |
 |---|---|---|---|
 | `deleted_user` | PK `user_id`, no FK to the erasable projection | (`erased_at`, `deleted_at`) | Permanent minimal deletion guard; `erased_at IS NULL` drives retry sweeps |
-| `user_profile` | Unique `username` | — | Projection of Identity accounts. Created by `identity.user.registered`, or lazily from token claims (registration race); updated only when `profile_version` is newer |
+| `user_profile` | Unique `username`; `user_profile_display_name_idx` on `display_name` (*2026‑12‑04*, migration `users/0004`, user search) | — | Projection of Identity accounts. Created by `identity.user.registered`, or lazily from token claims (registration race); updated only when `profile_version` is newer |
 | `artist` | Unique `mbid` | (`name`) | DR‑25 |
 | `album` | Unique `mbid`; `CHECK primary_type IN ('ALBUM','EP')`; `CHECK date_precision IN (...)` | **FULLTEXT(`search_text`) WITH PARSER ngram**; (`first_release_date`) | `search_text` = normalised title + artist credit (lower case, accents folded). DR‑20, DR‑22 |
 | `album_artist` | PK (`album_id`, `position`); FKs CASCADE / RESTRICT | (`artist_id`) | Credit order kept |
@@ -363,7 +367,9 @@ erDiagram
 | album → rating, review, diary_entry, album_* | RESTRICT | Catalog rows are never deleted in the MVP (DR‑23) |
 | album → post (`album_id`) | RESTRICT | Same |
 
-**Large deletions [implemented]:** `identity.user.deleted` is handled by the Core consumer. The consumer marks the projection `status='deleted'`, which immediately hides the content through the visibility joins. It then enqueues a Celery task that deletes the user's rows in batches of 1,000 (likes → comments → content → follows) and finally deletes the `user_profile` row. Affected album stats and interaction counters are rebuilt. A separate `deleted_user(user_id, deleted_at, erased_at)` marker survives removal of the profile, preventing late identity events or token claims from recreating it. The retry sweep revisits unfinished markers. Identity also anonymizes registration/profile outbox payloads in the account-deletion transaction; migration 0002 scrubs those retained for previously deleted accounts. Already published messages and backups cannot be retracted by this operation. See ADR-0010.
+**Large deletions [implemented]:** `identity.user.deleted` is handled by the Core consumer. The consumer marks the projection `status='deleted'`, which immediately hides the content through the visibility joins. It then enqueues a Celery task that deletes the user's rows in batches of 1,000 (likes → comments → content → follows) and finally deletes the `user_profile` row.
+
+*Erasure order as implemented (2026-12-02, `users/erasure.py` and the per‑app `erasure.py` steps, run in reverse registration order):* likes on posts, reviews and comments → comments (replies first; a top‑level comment with replies becomes a `[deleted]` placeholder) → Core outbox events about the user → follows (both directions) → posts → diary entries → reviews → ratings → the `user_profile` row, then `deleted_user.erased_at` is set. Batches are 1,000 rows, except posts and reviews (100). Deleting a post or review records a `core.content.removed.v1` (`reason=deleted`) event, so Notification removes notifications about it; diary entries and ratings emit nothing. The outbox step deletes `core.follow.created`, `core.like.created` and `core.comment.created` rows, published or not, whose `follower_id`, `followee_id`, `liker_id`, `author_id` or `target_owner_id` is the user. `core.content.removed/restored` rows (only content IDs) stay, and so do `moderation_action` rows (admin ID, target ID, reason). The Celery task is enqueued on commit; the `users.sweep_erasures` beat task re‑enqueues unfinished markers every 15 s. Affected album stats and interaction counters are rebuilt. A separate `deleted_user(user_id, deleted_at, erased_at)` marker survives removal of the profile, preventing late identity events or token claims from recreating it. The retry sweep revisits unfinished markers. Identity also anonymizes registration/profile outbox payloads in the account-deletion transaction; migration 0002 scrubs those retained for previously deleted accounts. *2026‑12‑04:* the same transaction sets the email in this user's `identity.contact.email_set` outbox rows to `<id>@deleted.invalid`, and Alembic revision 0003 does so for accounts deleted earlier. Already published messages and backups cannot be retracted by this operation. Erased interaction events can no longer be replayed (`replay_events`), and `core.follow.created` is never replayable. See ADR-0010.
 
 ### 3.3 Visibility rule used by every read query
 
@@ -371,7 +377,9 @@ A content row is visible to a viewer if: `hidden_at IS NULL` (or the viewer is t
 
 ### 3.4 Feed query (reference)
 
-See ADR‑0007. It's checked with `EXPLAIN ANALYZE` on dataset D‑1 (NFR‑015). The expected plan: range scan on `activity(actor_id, created_at, id)` per followee, merged and sorted, then limited to 21 rows. If the plan degrades for users who follow 500 accounts, the experiment in `requirements.md` §12.3 compares it with a fan‑out table.
+See ADR‑0007. It's checked with `EXPLAIN ANALYZE` on dataset D‑1 (NFR‑015). The expected plan: range scan on `activity(actor_id, created_at, id)` per followee, merged and sorted, then limited to 21 rows. If the plan degrades for users who follow 500 accounts, the experiment in `requirements.md` §11.2 compares it with a fan‑out table.
+
+*As implemented (2026-12-02):* the home query (`apps/feed/selectors.py`, `HOME_PAGE`) is `(followee_id FROM follow WHERE follower_id = viewer UNION ALL viewer) JOIN user_profile (status='active') JOIN LATERAL (SELECT id, created_at FROM activity WHERE actor_id = … AND is_visible [AND keyset] ORDER BY created_at DESC, id DESC LIMIT n+1) ON TRUE ORDER BY created_at DESC, id DESC LIMIT n+1`. Each actor contributes at most `n+1` rows from `activity_actor_recent_idx`. One reported `EXPLAIN ANALYZE` on D‑1 for a user following 500 accounts showed 501 index lookups and no full scan (`evaluation/acceptance.md` §1); that is a single plan, not a latency measurement. Explore also has `activity_verb_recent_idx` (`verb`, `created_at`, `id`).
 
 ---
 
@@ -383,6 +391,8 @@ See ADR‑0007. It's checked with `EXPLAIN ANALYZE` on dataset D‑1 (NFR‑015)
 erDiagram
     USER_SNAPSHOT ||--o{ NOTIFICATION : "recipient"
     USER_SNAPSHOT ||--o{ NOTIFICATION : "actor"
+    USER_SNAPSHOT ||--o| EMAIL_CONTACT : "address of"
+    NOTIFICATION ||--o| EMAIL_JOB : "FOLLOW email for"
 
     NOTIFICATION {
         objectid _id PK
@@ -410,13 +420,34 @@ erDiagram
     }
     PROCESSED_EVENT {
         uuid _id PK "event id"
-        date processed_at "TTL 30 days"
+        string type "event type"
+        date processed_at "written after the handler, TTL 30 days"
     }
     CONTENT_STATE {
         string _id PK "type:id reference"
         enum state "visible | hidden | deleted"
         int version "occurred_at in microseconds; visibility changes"
         date settled_at "visible: TTL 30 days; hidden/deleted: null"
+    }
+    EMAIL_CONTACT {
+        uuid _id PK "user id"
+        string email "private; from identity.contact.email_set"
+        int contact_version "newer wins"
+        date updated_at
+    }
+    EMAIL_JOB {
+        string _id PK "FOLLOW|recipient|actor"
+        uuid recipient_id
+        uuid actor_id
+        string notification_key "dedupe_key of the FOLLOW notification"
+        enum status "pending | sending | sent | skipped | failed"
+        int attempts "at most 5"
+        date next_attempt_at
+        date lease_until "claim lease"
+        string skip_reason
+        string error_code "error class or smtp_<code>"
+        string provider_message_id "SES id from the 250 reply, if any"
+        date finished_at "TTL 30 days"
     }
 ```
 <!-- end include -->
@@ -426,7 +457,9 @@ erDiagram
 | `content_states` | `_id` = `type:id`; TTL on `settled_at` (30 days) | Last moderation state/version. Visible states expire; hidden/deleted states have null `settled_at` and do not expire. Startup upgrades existing deleted states to non-expiring markers |
 | `notifications` | **unique `dedupe_key`**; (`recipient_id`, `created_at` −1, `_id` −1) for the cursor; partial (`recipient_id`) `{read_at: null}` for the unread count; (`target.type`, `target.id`) for cleanup on `core.content.removed`; `refs`, `actor_id` | Insert with `update_one(…, {$setOnInsert}, upsert=True)`, so a repeat is a no‑op (DR‑42) |
 | `user_snapshots` | `_id` = user id | Profile fields update only if `profile_version` is newer; status uses `status_changed_at`. Deleted snapshots retain only tombstone fields, ignore late updates and do not expire. Joined at read time with `$in` |
-| `processed_events` | `_id` = event id; TTL index on `processed_at` (30 days) | Consumer idempotency |
+| `email_contacts` (*2026‑12‑04*) | `_id` = user id | Private recipient address from `identity.contact.email_set`; an older or equal `contact_version` is ignored, and so is an event for a deleted snapshot. Deleted on `identity.user.deleted`. No endpoint reads it (DR‑55). Stored also while the email channel is disabled |
+| `email_jobs` (*2026‑12‑04*) | `_id` = `FOLLOW\|recipient\|actor`; `due_idx` (`status`, `next_attempt_at`), `lease_idx` (`status`, `lease_until`), `recipient_idx`, `actor_idx`; TTL `finished_at_ttl` (`NOTIF_EMAIL_JOB_TTL_DAYS`, default 30) | One job per pair, created with `$setOnInsert` only while the channel is enabled. Fields: `type`, `recipient_id`, `actor_id`, `notification_key`, `source_event_id`, `status` (`pending`\|`sending`\|`sent`\|`skipped`\|`failed`), `attempts`, `next_attempt_at`, `lease_until`, `lease_token`, `skip_reason`, `error_code`, `provider_message_id`, `created_at`, `updated_at`, `finished_at`. Ids only, never the address. Open jobs of a deleted recipient or actor are deleted; finished jobs expire |
+| `processed_events` | `_id` = event id; TTL index on `processed_at` (30 days) | Consumer idempotency. Inserted after the handler succeeds, not atomically with it; a redelivery after a crash re‑runs the idempotent handler (`architecture.md` §4.2) |
 
 See ADR-0010 for deletion guarantees, retained event data and replay limitations.
 
@@ -447,3 +480,18 @@ Indexes are created at service start‑up (idempotent `create_index`). Mongo has
 *Implemented (B‑40, 2026-12-02):* the demo seed is `identity.cli seed-demo` (12 `demo_*` accounts through the register use case) and Core `seed_demo_content` (follows, ratings, reviews, public and private diary entries, posts, comments and likes through the normal services, so outbox events produce notifications). Both add only missing records. D‑1 is `make d1` in a separate Compose project: Identity `generate-d1`, Core `generate_d1` (synthetic artists and albums titled "D-1 synthetic …", activities, rating stats and like/comment counters computed and written directly) and Notification `notifier.benchmark` (user snapshots through the projection code). Each refuses a database that holds non-benchmark users. Historical D‑1 notifications are not generated. Details: `evaluation/pass1.md`.
 
 Fixture source: about 200 albums recorded once from MusicBrainz (CC0 core data, attributed); no cover images (US‑014 AC5 as amended).
+
+---
+
+## 6. Data changes for the target‑scope features (implemented 2026‑12‑04)
+
+*Proposed 2026‑12‑02 (`planned-features.md`), implemented 2026‑12‑04.* The tables above describe the result; this section keeps the summary and the differences from the proposal.
+
+| Service | Change | Purpose | Deletion and retention |
+|---|---|---|---|
+| Core (MySQL) | Index `user_profile_display_name_idx` (migration `users/0004_user_profile_display_name_idx`) | Display‑name prefix search (US‑012). `username` already has a unique index | No new personal data |
+| Core (MySQL) | None for the artist page or the top‑rated ranking | The artist page reads `artist`, `album_artist` (FK index on `artist_id`) and `album_rating_stats`; `top_rated` reads `album_rating_stats` | — |
+| Identity (PostgreSQL) | Outbox event type `identity.contact.email_set.v1`; no new table; Alembic revision `0003_anonymize_deleted_contact_outbox` | Gives Notification the address of each account (US‑048) | `delete_account` and revision 0003 anonymise these outbox rows (ADR‑0010 pattern) |
+| Notification (MongoDB) | Collections `email_contacts` and `email_jobs` with the indexes in §4 | Recipient address and asynchronous sending with retries and a lease | As in §4 |
+
+Differences from the proposal: the job field is `error_code` (proposed `last_error_code`) and the job also stores `notification_key`, `source_event_id`, `lease_token` and `updated_at`; the job TTL is configurable. Classification (DR‑55): `email_contacts` is private data in the Notification Service; no endpoint reads it. `sent` records acceptance by SES, not delivery to the mailbox. No SES credential or address is stored in any database.

@@ -88,6 +88,8 @@ Current implemented scope excludes replies and parent-content-owner comment dele
 | N02 | Mark own notifications as read | ❌ (401) | ✅ | ✅ | US‑037 |
 | N03 | Read or modify **another user's** notifications | ❌ | ❌ (404) | ❌ (404, DR‑55) | US‑036 |
 
+*Target scope note (2026-12-02; implemented 2026-12-04):* rows C02 (artist pages) and C05 (user search) are mandatory for the target version. Both endpoints exist since 2026‑12‑04 and are tested: C02 artist page by `services/core/tests/api/test_artists.py` (`test_c02_…`, `test_us015_…`), C05 by `services/core/tests/api/test_user_search.py` (`test_c05_…`, `test_c05_p02_…`, `test_p03_…`). C06 also covers `sort=top_rated` (`test_discover.py`). Search follows P01/P02: deleted accounts are never returned, blocked ones only to Admins. The new‑follower email (US‑048, implemented 2026‑12‑04, disabled by default) adds no permission row: it has no public endpoint, is sent only to the followed user's own address, and no API exposes that address (P03, DR‑55). See `planned-features.md`. *2026‑12‑03:* with Amazon SES, it is sent only when that address is on the configured allow‑list (one demo address in the SES sandbox); other users' emails are skipped, never redirected.
+
 ### 2.6 Moderation and user management
 
 | Row | Action | Guest | User | Admin | Constraints | Stories |

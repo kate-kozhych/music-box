@@ -12,9 +12,10 @@ and take precedence; this file only adds frontend specifics.
 - Executable API contracts: `../contracts/openapi/*.json`.
 
 Link to these instead of restating them. If a screen needs something the contracts do not
-offer, stop and report it; never invent a backend capability. Not available today: user
-search, artist pages, favourites, replies, role changes, a global popular-reviews list and a
-per-album ratings list. "My diary" is `/users/{username}/diary`.
+offer, stop and report it; never invent a backend capability. Not available today:
+favourites, replies, role changes, a global popular-reviews list and a per-album ratings
+list. User search (`/search?type=users`), artist pages (`/artists/:artistId`) and the
+top-rated Discover ranking (`/?sort=top_rated`) exist since 2026-12-04. "My diary" is `/users/{username}/diary`.
 
 ## Product and access
 

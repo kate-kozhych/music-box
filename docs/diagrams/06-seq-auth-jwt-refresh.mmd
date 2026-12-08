@@ -1,4 +1,5 @@
 %% Musicbox 2.0 — authentication, authenticated request, refresh rotation, reuse detection, logout
+%% Revised 2026-12-02 to match the code: lazy JWKS fetch, throttle read before INCR, EXISTS on the deny key, logout order.
 sequenceDiagram
     autonumber
     actor U as User
@@ -11,20 +12,26 @@ sequenceDiagram
 
     U->>S: enter identifier and password
     S->>G: POST /api/v1/auth/login
-    G->>I: forward (X-Request-ID)
-    I->>R: INCR login throttle (identifier, IP)
+    G->>I: forward (X-Request-ID, X-Real-IP)
+    I->>R: GET login throttle counter (identifier, IP), a Redis error disables the throttle
     I->>P: load account by username or email
-    I->>I: verify Argon2id hash, status = active
+    I->>I: verify Argon2id hash (failure: INCR counter, 401), blocked: 403
     I->>P: insert refresh token (new family, hash only)
     I-->>S: 200 access JWT (EdDSA, 15 min) + Set-Cookie musicbox_rt (HttpOnly, SameSite=Strict, Path=/api/v1/auth)
     Note over S: access token kept in memory only
 
     S->>G: GET /api/v1/feed (Bearer access JWT)
     G->>C: forward
-    C->>C: verify signature with cached JWKS, aud, exp, typ = access
-    C->>R: pipeline GET auth:deny:jti:{jti}, HGETALL auth:user:{sub}
+    opt first token in this worker process, kid unknown, or keys older than 1 h
+        C->>I: GET /.well-known/jwks.json (3 s timeout, at most once per 10 s after a successful fetch)
+    end
+    C->>C: verify signature, iss, aud, exp, typ = access
+    C->>R: pipeline EXISTS auth:deny:jti:{jti}, HGETALL auth:user:{sub}
     alt token denied, issued before revoked_before, or status not active
         C-->>S: 401 token_invalid
+    else Redis unavailable
+        Note over C: GET/HEAD/OPTIONS continue without the check (fail open), other methods get 503
+        C-->>S: 200 feed page (this GET), or 503 service_unavailable
     else valid
         C-->>S: 200 feed page
     end
@@ -40,8 +47,8 @@ sequenceDiagram
         I->>P: revoke the whole family
         I-->>S: 401 token_invalid, clear cookie
         S->>U: redirect to login, keep target URL
-    else token valid
-        I->>P: revoke old token, insert successor (same family)
+    else token valid and account active
+        I->>P: insert successor (same family), revoke old token
         I-->>S: 200 new access JWT + rotated cookie
         S->>G: retry GET /api/v1/feed once
     end
@@ -49,6 +56,6 @@ sequenceDiagram
     U->>S: log out
     S->>G: POST /api/v1/auth/logout (Bearer + cookie + X-CSRF)
     G->>I: forward
-    I->>R: SET auth:deny:jti:{jti} EX remaining lifetime
-    I->>P: revoke refresh family
+    I->>P: revoke refresh family, commit
+    I->>R: SET auth:deny:jti:{jti} EX remaining lifetime (error is logged, not returned)
     I-->>S: 204, clear cookie
