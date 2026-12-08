@@ -130,6 +130,15 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["reviews"],
             }),
+            artistsRetrieve: build.query<
+                ArtistsRetrieveApiResponse,
+                ArtistsRetrieveApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/api/v1/artists/${queryArg.artistId}`,
+                }),
+                providesTags: ["catalog"],
+            }),
             commentsDestroy: build.mutation<
                 CommentsDestroyApiResponse,
                 CommentsDestroyApiArg
@@ -589,6 +598,10 @@ export type AlbumReviewsCreateApiArg = {
     albumId: string;
     reviewCreateRequest: ReviewCreateRequest;
 };
+export type ArtistsRetrieveApiResponse = /** status 200  */ ArtistDetail;
+export type ArtistsRetrieveApiArg = {
+    artistId: string;
+};
 export type CommentsDestroyApiResponse = unknown;
 export type CommentsDestroyApiArg = {
     commentId: string;
@@ -988,6 +1001,32 @@ export type ReviewCreateRequest = {
     body: string;
     rating?: number | null;
 };
+export type ArtistAlbum = {
+    artist_credit: string;
+    average: number | null;
+    cover_url: string | null;
+    id: string;
+    mbid: string;
+    rating_count: number;
+    release_date: string | null;
+    release_date_precision: string | null;
+    title: string;
+    type: string;
+    year: number | null;
+};
+export type ArtistDetail = {
+    albums: ArtistAlbum[];
+    albums_truncated: boolean;
+    attribution: Attribution;
+    country: string;
+    disambiguation: string;
+    id: string;
+    mbid: string;
+    name: string;
+    sort_name: string;
+    source: Source;
+    type: string;
+};
 export type Comment = {
     author: UserSummary | null;
     body: string;
@@ -1204,6 +1243,8 @@ export const {
     useAlbumReviewsListQuery,
     useLazyAlbumReviewsListQuery,
     useAlbumReviewsCreateMutation,
+    useArtistsRetrieveQuery,
+    useLazyArtistsRetrieveQuery,
     useCommentsDestroyMutation,
     useCommentsPartialUpdateMutation,
     useCommentLikeDestroyMutation,

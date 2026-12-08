@@ -229,6 +229,117 @@
         ],
         "type": "object"
       },
+      "ArtistAlbum": {
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "average": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "cover_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mbid": {
+            "type": "string"
+          },
+          "rating_count": {
+            "type": "integer"
+          },
+          "release_date": {
+            "nullable": true,
+            "type": "string"
+          },
+          "release_date_precision": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "year": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "artist_credit",
+          "average",
+          "cover_url",
+          "id",
+          "mbid",
+          "rating_count",
+          "release_date",
+          "release_date_precision",
+          "title",
+          "type",
+          "year"
+        ],
+        "type": "object"
+      },
+      "ArtistDetail": {
+        "properties": {
+          "albums": {
+            "items": {
+              "$ref": "#/components/schemas/ArtistAlbum"
+            },
+            "type": "array"
+          },
+          "albums_truncated": {
+            "type": "boolean"
+          },
+          "attribution": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "country": {
+            "type": "string"
+          },
+          "disambiguation": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mbid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sort_name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "albums",
+          "albums_truncated",
+          "attribution",
+          "country",
+          "disambiguation",
+          "id",
+          "mbid",
+          "name",
+          "sort_name",
+          "source",
+          "type"
+        ],
+        "type": "object"
+      },
       "ArtistRef": {
         "properties": {
           "id": {
@@ -2416,6 +2527,60 @@
           "reviews"
         ],
         "x-access": "user"
+      }
+    },
+    "/api/v1/artists/{artist_id}": {
+      "get": {
+        "description": "Access: anyone. No token is needed and the response is the same for every viewer.",
+        "operationId": "artists_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artist_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A bearer token was sent and it is malformed, invalid, expired or revoked."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The resource does not exist, was removed, or is not visible to this viewer."
+          }
+        },
+        "security": [],
+        "summary": "Artist page by local id: Albums and EPs already in the local catalog (oldest first, at most 100); never calls MusicBrainz",
+        "tags": [
+          "catalog"
+        ],
+        "x-access": "public"
       }
     },
     "/api/v1/comments/{comment_id}": {

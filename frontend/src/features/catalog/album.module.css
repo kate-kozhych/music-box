@@ -47,6 +47,27 @@
   overflow-wrap: anywhere;
 }
 
+.artistLink {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.artistLink:hover {
+  color: var(--color-accent);
+}
+
+.artistLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
 .meta,
 .activity {
   display: flex;

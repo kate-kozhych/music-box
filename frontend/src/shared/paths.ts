@@ -13,6 +13,10 @@ export function albumPath(album: { id: string | null; mbid: string }): string {
     : `/albums/${encodeURIComponent(album.id)}`;
 }
 
+export function artistPath(artistId: string): string {
+  return `/artists/${encodeURIComponent(artistId)}`;
+}
+
 export function profilePath(username: string): string {
   return `/u/${encodeURIComponent(username)}`;
 }

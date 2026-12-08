@@ -33,6 +33,13 @@ export const routes: RouteObject[] = [
       { path: "albums/mbid/:mbid", element: <MbidAlbumPage /> },
       { path: "albums/:albumId", element: <AlbumPage /> },
       {
+        path: "artists/:artistId",
+        lazy: () =>
+          import("@/features/catalog/ArtistPage").then((module) => ({
+            Component: module.ArtistPage,
+          })),
+      },
+      {
         path: "albums/:albumId/reviews",
         lazy: () =>
           import("@/features/reviews/AlbumReviewsPage").then((module) => ({

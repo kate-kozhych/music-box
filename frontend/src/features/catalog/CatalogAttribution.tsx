@@ -5,9 +5,11 @@ import styles from "./catalog.module.css";
 export function CatalogAttribution({
   attribution,
   entityUrl,
+  entityLabel = "this release group",
 }: {
   attribution: Attribution;
   entityUrl?: string;
+  entityLabel?: string;
 }) {
   return (
     <aside className={styles.attribution} aria-label="Data sources">
@@ -16,7 +18,7 @@ export function CatalogAttribution({
         <a href={entityUrl ?? attribution.source.url} rel="noopener noreferrer" target="_blank">
           {attribution.source.name}
         </a>
-        {entityUrl !== undefined && " (this release group)"}.{" "}
+        {entityUrl !== undefined && ` (${entityLabel})`}.{" "}
         {attribution.licences.map((licence, index) => (
           <span key={licence.url}>
             {index > 0 && "; "}
