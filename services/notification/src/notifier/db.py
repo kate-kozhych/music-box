@@ -9,11 +9,15 @@ NOTIFICATIONS = "notifications"
 USER_SNAPSHOTS = "user_snapshots"
 PROCESSED_EVENTS = "processed_events"
 CONTENT_STATES = "content_states"
+EMAIL_CONTACTS = "email_contacts"
+EMAIL_JOBS = "email_jobs"
 
 Database = AsyncDatabase[dict[str, Any]]
 
 
-async def ensure_indexes(db: Database, *, processed_event_ttl_days: int = 30) -> None:
+async def ensure_indexes(
+    db: Database, *, processed_event_ttl_days: int = 30, email_job_ttl_days: int = 30
+) -> None:
     await db[CONTENT_STATES].update_many(
         {"state": "deleted", "settled_at": {"$ne": None}},
         {"$set": {"settled_at": None}},
@@ -44,4 +48,18 @@ async def ensure_indexes(db: Database, *, processed_event_ttl_days: int = 30) ->
         [("settled_at", ASCENDING)],
         name="settled_at_ttl",
         expireAfterSeconds=processed_event_ttl_days * 24 * 3600,
+    )
+    await ensure_email_indexes(db, email_job_ttl_days=email_job_ttl_days)
+
+
+async def ensure_email_indexes(db: Database, *, email_job_ttl_days: int = 30) -> None:
+    jobs = db[EMAIL_JOBS]
+    await jobs.create_index([("status", ASCENDING), ("next_attempt_at", ASCENDING)], name="due_idx")
+    await jobs.create_index([("status", ASCENDING), ("lease_until", ASCENDING)], name="lease_idx")
+    await jobs.create_index([("recipient_id", ASCENDING)], name="recipient_idx")
+    await jobs.create_index([("actor_id", ASCENDING)], name="actor_idx")
+    await jobs.create_index(
+        [("finished_at", ASCENDING)],
+        name="finished_at_ttl",
+        expireAfterSeconds=email_job_ttl_days * 24 * 3600,
     )

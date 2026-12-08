@@ -26,8 +26,15 @@ async def test_register_creates_user_and_signs_in(register: Register, container:
 
     async with container.session_factory() as session:
         events = (await session.scalars(select(OutboxEvent))).all()
-    assert [e.type for e in events] == ["identity.user.registered.v1"]
-    assert events[0].payload["username"] == "ann_1"
+    by_type = {e.type: e for e in events}
+    assert sorted(by_type) == ["identity.contact.email_set.v1", "identity.user.registered.v1"]
+    assert by_type["identity.user.registered.v1"].payload["username"] == "ann_1"
+    assert "email" not in by_type["identity.user.registered.v1"].payload
+    assert by_type["identity.contact.email_set.v1"].payload == {
+        "user_id": body["user"]["id"],
+        "email": "ann_1@example.com",
+        "contact_version": 1,
+    }
 
 
 async def test_register_rejects_invalid_fields(client: httpx.AsyncClient) -> None:

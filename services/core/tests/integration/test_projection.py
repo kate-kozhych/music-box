@@ -7,6 +7,7 @@ import pytest
 
 from musicbox_common.auth import Principal, Role
 from musicbox_common.events import (
+    CONTACT_EMAIL_SET,
     PAYLOADS,
     USER_DELETED,
     USER_PROFILE_UPDATED,
@@ -15,7 +16,7 @@ from musicbox_common.events import (
     Envelope,
 )
 from musicbox_core.apps.platform.messaging import process_event
-from musicbox_core.apps.users.handlers import HANDLERS
+from musicbox_core.apps.users.handlers import HANDLERS, QUEUE
 from musicbox_core.apps.users.models import UserProfile
 from musicbox_core.apps.users.services import ensure_profile
 
@@ -173,3 +174,8 @@ def test_late_events_never_restore_a_deleted_user(registered_first: bool) -> Non
 
 def test_every_identity_event_contract_has_a_handler() -> None:
     assert set(HANDLERS) == {name for name in PAYLOADS if name.startswith("identity.user.")}
+
+
+def test_core_never_receives_private_contact_events() -> None:
+    assert CONTACT_EMAIL_SET not in HANDLERS
+    assert all(pattern.startswith("identity.user.") for pattern in QUEUE.bindings)

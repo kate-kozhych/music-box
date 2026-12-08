@@ -18,6 +18,8 @@ from notifier.app import create_app
 from notifier.auth import Authenticator
 from notifier.db import (
     CONTENT_STATES,
+    EMAIL_CONTACTS,
+    EMAIL_JOBS,
     NOTIFICATIONS,
     PROCESSED_EVENTS,
     USER_SNAPSHOTS,
@@ -38,6 +40,7 @@ def settings() -> Settings:
         jwt_issuer=ISSUER,
         jwt_audience=AUDIENCE,
         consumers_enabled=False,
+        email_enabled=False,
     )
 
 
@@ -58,7 +61,15 @@ async def mongo(settings: Settings) -> AsyncIterator[AsyncMongoClient[Any]]:
 @pytest.fixture
 async def db(mongo: AsyncMongoClient[Any], settings: Settings) -> Database:
     database: Database = mongo[settings.mongo_db]
-    for collection in (NOTIFICATIONS, USER_SNAPSHOTS, PROCESSED_EVENTS, CONTENT_STATES):
+    collections = (
+        NOTIFICATIONS,
+        USER_SNAPSHOTS,
+        PROCESSED_EVENTS,
+        CONTENT_STATES,
+        EMAIL_CONTACTS,
+        EMAIL_JOBS,
+    )
+    for collection in collections:
         await database[collection].drop()
     await ensure_indexes(database, processed_event_ttl_days=settings.processed_event_ttl_days)
     return database

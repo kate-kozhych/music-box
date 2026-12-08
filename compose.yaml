@@ -80,6 +80,19 @@ x-notif-env: &notif-env
   NOTIF_JWT_ISSUER: ${IDENTITY_JWT_ISSUER:-musicbox-identity}
   NOTIF_JWT_AUDIENCE: ${IDENTITY_JWT_AUDIENCE:-musicbox}
   NOTIF_CONSUMERS_ENABLED: ${NOTIF_CONSUMERS_ENABLED:-true}
+  # Optional new-follower email through the Amazon SES SMTP interface; off by default.
+  NOTIF_EMAIL_ENABLED: ${NOTIF_EMAIL_ENABLED:-false}
+  NOTIF_SES_REGION: ${NOTIF_SES_REGION:-}
+  NOTIF_SES_SMTP_HOST: ${NOTIF_SES_SMTP_HOST:-}
+  NOTIF_SES_SMTP_PORT: ${NOTIF_SES_SMTP_PORT:-587}
+  NOTIF_SES_SMTP_TLS_MODE: ${NOTIF_SES_SMTP_TLS_MODE:-starttls}
+  NOTIF_SES_SMTP_USERNAME: ${NOTIF_SES_SMTP_USERNAME:-}
+  NOTIF_SES_SMTP_PASSWORD: ${NOTIF_SES_SMTP_PASSWORD:-}
+  NOTIF_SES_SMTP_TIMEOUT_SECONDS: ${NOTIF_SES_SMTP_TIMEOUT_SECONDS:-10}
+  NOTIF_EMAIL_FROM: ${NOTIF_EMAIL_FROM:-}
+  NOTIF_EMAIL_ALLOWED_RECIPIENTS: ${NOTIF_EMAIL_ALLOWED_RECIPIENTS:-}
+  NOTIF_EMAIL_MIN_INTERVAL_SECONDS: ${NOTIF_EMAIL_MIN_INTERVAL_SECONDS:-1}
+  NOTIF_PUBLIC_BASE_URL: ${NOTIF_PUBLIC_BASE_URL:-http://localhost:8080}
 
 x-notif-build: &notif-build
   context: .
@@ -403,6 +416,10 @@ services:
       NOTIF_REDIS_AUTH_URL: redis://redis:6379/12
       # The tests drive the consumer explicitly instead of racing the lifespan one.
       NOTIF_CONSUMERS_ENABLED: "false"
+      # Tests use a fake sender or a local SMTP stub; they never reach Amazon SES.
+      NOTIF_EMAIL_ENABLED: "false"
+      NOTIF_SES_SMTP_USERNAME: ""
+      NOTIF_SES_SMTP_PASSWORD: ""
     networks: [backend]
     depends_on:
       mongo: { condition: service_healthy }

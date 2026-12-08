@@ -12,6 +12,7 @@ from identity import avatars
 from identity.accounts.model import Account
 from identity.bootstrap import Container
 from identity.kernel.outbox import OutboxEvent
+from musicbox_common.events import CONTACT_EMAIL_SET
 
 PNG_HEADER = b"\x89PNG\r\n\x1a\n"
 JPEG_HEADER = b"\xff\xd8\xff\xe0"
@@ -47,7 +48,11 @@ async def account_row(container: Container) -> Account:
 
 async def outbox_types(container: Container) -> list[str]:
     async with container.session_factory() as session:
-        return [event.type for event in (await session.scalars(select(OutboxEvent))).all()]
+        return [
+            event.type
+            for event in (await session.scalars(select(OutboxEvent))).all()
+            if event.type != CONTACT_EMAIL_SET
+        ]
 
 
 async def last_event_payload(container: Container) -> dict[str, Any]:

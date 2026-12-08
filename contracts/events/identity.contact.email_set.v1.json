@@ -1,0 +1,27 @@
+{
+  "properties": {
+    "contact_version": {
+      "minimum": 1,
+      "title": "Contact Version",
+      "type": "integer"
+    },
+    "email": {
+      "maxLength": 320,
+      "minLength": 3,
+      "title": "Email",
+      "type": "string"
+    },
+    "user_id": {
+      "format": "uuid",
+      "title": "User Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "email",
+    "contact_version"
+  ],
+  "title": "ContactEmailSetV1",
+  "type": "object"
+}

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from identity.kernel.db import Base
 from musicbox_common.events import (
+    CONTACT_EMAIL_SET,
     EXCHANGE,
     USER_PROFILE_UPDATED,
     USER_REGISTERED,
@@ -71,6 +72,7 @@ class SqlOutbox:
                 {"username": username, "display_name": "[deleted]", "avatar_url": None},
             ),
             (USER_PROFILE_UPDATED, {"display_name": "[deleted]", "bio": "", "avatar_url": None}),
+            (CONTACT_EMAIL_SET, {"email": deleted_email(user_id)}),
         ):
             await self._session.execute(
                 update(OutboxEvent)
@@ -80,6 +82,10 @@ class SqlOutbox:
                 )
                 .values(payload=OutboxEvent.payload.op("||")(fields))
             )
+
+
+def deleted_email(user_id: uuid.UUID) -> str:
+    return f"{user_id.hex}@deleted.invalid"
 
 
 def envelope_body(row: OutboxEvent) -> bytes:
