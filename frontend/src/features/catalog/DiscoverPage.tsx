@@ -11,13 +11,29 @@ import { EmptyState, QueryErrorState, SkeletonGrid } from "@/shared/ui/States";
 import { Wordmark } from "@/shared/ui/Wordmark";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Pagination } from "@/shared/ui/Pagination";
-import { PAGE_PARAM, parsePage } from "@/shared/paths";
+import { PAGE_PARAM, SORT_PARAM, parsePage } from "@/shared/paths";
+import { TabLinks } from "@/shared/ui/TabLinks";
 
 import { CatalogAttribution } from "./CatalogAttribution";
 
 import styles from "./discover.module.css";
 
 const PAGE_SIZE = 24;
+
+type DiscoverSort = "popular" | "top_rated";
+
+const SORT_TABS: readonly { id: DiscoverSort; label: string; to: string }[] = [
+  { id: "popular", label: "Popular", to: "/" },
+  { id: "top_rated", label: "Top rated", to: `/?${SORT_PARAM}=top_rated` },
+];
+
+function parseSort(value: string | null): DiscoverSort {
+  return value === "top_rated" ? "top_rated" : "popular";
+}
+
+function firstPageHref(sort: DiscoverSort): string {
+  return sort === "top_rated" ? `/?${SORT_PARAM}=top_rated` : "/";
+}
 
 function Hero() {
   const user = useAppSelector((state) => state.auth.user);
@@ -63,8 +79,27 @@ function hasCommunityRatings(data: DiscoverAlbumPage | undefined): boolean {
   return data?.items.some((album) => album.rating_count > 0) ?? false;
 }
 
-function SectionHeading({ data }: { data: DiscoverAlbumPage | undefined }) {
+function SectionHeading({
+  data,
+  sort,
+}: {
+  data: DiscoverAlbumPage | undefined;
+  sort: DiscoverSort;
+}) {
   const ranked = hasCommunityRatings(data);
+  if (sort === "top_rated") {
+    return (
+      <div className={styles.sectionHeader}>
+        <h2 id="popular-title" className={styles.sectionTitle}>
+          Top rated on musicbox
+        </h2>
+        <p className={styles.sectionHint}>
+          Ranked by average rating, then by number of ratings. It is a simple average, so an album
+          with one high rating can rank above albums with many ratings.
+        </p>
+      </div>
+    );
+  }
   if (data === undefined) {
     return (
       <div className={styles.sectionHeader}>
@@ -88,7 +123,15 @@ function SectionHeading({ data }: { data: DiscoverAlbumPage | undefined }) {
   );
 }
 
-function PopularAlbums({ query, page }: { query: DiscoverQuery; page: number }) {
+function DiscoverAlbums({
+  query,
+  page,
+  sort,
+}: {
+  query: DiscoverQuery;
+  page: number;
+  sort: DiscoverSort;
+}) {
   const { error, isFetching, refetch } = query;
   const data: DiscoverAlbumPage | undefined = query.currentData;
 
@@ -106,6 +149,14 @@ function PopularAlbums({ query, page }: { query: DiscoverQuery; page: number }) 
     );
   }
   if (data === undefined || data.items.length === 0) {
+    if (sort === "top_rated" && page === 1) {
+      return (
+        <EmptyState
+          title="No rated albums yet"
+          description="Albums appear here once listeners rate them."
+        />
+      );
+    }
     return page > 1 ? (
       <EmptyState
         title="No albums on this page"
@@ -120,7 +171,15 @@ function PopularAlbums({ query, page }: { query: DiscoverQuery; page: number }) 
   }
   return (
     <div aria-busy={isFetching}>
-      <AlbumGrid label={hasCommunityRatings(data) ? "Popular albums" : "Catalog albums"}>
+      <AlbumGrid
+        label={
+          sort === "top_rated"
+            ? "Top rated albums"
+            : hasCommunityRatings(data)
+              ? "Popular albums"
+              : "Catalog albums"
+        }
+      >
         {data.items.map((album) => (
           <li key={album.id}>
             <AlbumCard album={album} />
@@ -134,14 +193,16 @@ function PopularAlbums({ query, page }: { query: DiscoverQuery; page: number }) 
 export function DiscoverPage() {
   const [params] = useSearchParams();
   const page = parsePage(params.get(PAGE_PARAM));
-  useDocumentTitle(page === 1 ? "Discover" : `Discover · page ${page}`);
-  const query = useDiscoverAlbumsListQuery({ sort: "popular", size: PAGE_SIZE, page });
+  const sort = parseSort(params.get(SORT_PARAM));
+  const titleBase = sort === "top_rated" ? "Discover · top rated" : "Discover";
+  useDocumentTitle(page === 1 ? titleBase : `${titleBase} · page ${page}`);
+  const query = useDiscoverAlbumsListQuery({ sort, size: PAGE_SIZE, page });
   const data = query.currentData;
   const pageCount = data === undefined ? 0 : Math.ceil(data.total / PAGE_SIZE);
 
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
-  }, [page]);
+  }, [page, sort]);
 
   return (
     <>
@@ -155,10 +216,11 @@ export function DiscoverPage() {
         />
       )}
       <section className={styles.section} aria-labelledby="popular-title">
-        <SectionHeading data={data} />
-        <PopularAlbums query={query} page={page} />
+        <TabLinks label="Rank albums by" active={sort} tabs={SORT_TABS} />
+        <SectionHeading data={data} sort={sort} />
+        <DiscoverAlbums query={query} page={page} sort={sort} />
         {data !== undefined && data.items.length === 0 && page > 1 && (
-          <ButtonLink to="/">Back to the first page</ButtonLink>
+          <ButtonLink to={firstPageHref(sort)}>Back to the first page</ButtonLink>
         )}
         <Pagination page={page} pageCount={pageCount} label="Discover pages" />
         {data !== undefined && <CatalogAttribution attribution={data.attribution} />}

@@ -644,7 +644,7 @@ export type DiscoverAlbumsListApiArg = {
     page?: number;
     /** 1-50, default 20 */
     size?: number;
-    sort?: "popular";
+    sort?: "popular" | "top_rated";
 };
 export type FeedHomeApiResponse = /** status 200  */ FeedPage;
 export type FeedHomeApiArg = {

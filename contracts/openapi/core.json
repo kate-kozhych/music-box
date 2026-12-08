@@ -3112,7 +3112,7 @@
     },
     "/api/v1/discover/albums": {
       "get": {
-        "description": "Access: anyone. No token is needed and the response is the same for every viewer.",
+        "description": "sort=popular: rated albums by rating count, then average, then id; then unrated albums by newest release. sort=top_rated: only rated albums, by the exact (unrounded) average rating, then rating count, then id. top_rated is a simple average with no minimum number of ratings, so one high rating can rank above many slightly lower ones.\n\nAccess: anyone. No token is needed and the response is the same for every viewer.",
         "operationId": "discover_albums_list",
         "parameters": [
           {
@@ -3136,7 +3136,8 @@
             "name": "sort",
             "schema": {
               "enum": [
-                "popular"
+                "popular",
+                "top_rated"
               ],
               "type": "string"
             }
@@ -3175,7 +3176,7 @@
           }
         },
         "security": [],
-        "summary": "Popular albums (most rated first; unrated albums by newest release)",
+        "summary": "Discover albums: popular (default) or top rated",
         "tags": [
           "catalog"
         ],

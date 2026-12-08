@@ -97,12 +97,19 @@ class DiscoverAlbumsView(APIView):
         ],
         responses=DiscoverAlbumPageSerializer,
         operation_id="discover_albums_list",
-        summary="Popular albums (most rated first; unrated albums by newest release)",
+        summary="Discover albums: popular (default) or top rated",
+        description=(
+            "sort=popular: rated albums by rating count, then average, then id; then unrated "
+            "albums by newest release. sort=top_rated: only rated albums, by the exact "
+            "(unrounded) average rating, then rating count, then id. top_rated is a simple "
+            "average with no minimum number of ratings, so one high rating can rank above "
+            "many slightly lower ones."
+        ),
         tags=["catalog"],
     )
     def get(self, request: Request) -> Response:
-        discovery.parse_sort(request.query_params.get("sort"))
-        result = discovery.popular_albums(
+        result = discovery.discover_albums(
+            discovery.parse_sort(request.query_params.get("sort")),
             page=search.parse_page(request.query_params.get("page")),
             size=search.parse_size(request.query_params.get("size")),
         )
