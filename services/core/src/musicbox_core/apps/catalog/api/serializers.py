@@ -132,3 +132,22 @@ class AlbumDetailSerializer(serializers.Serializer):  # type: ignore[type-arg]
     viewer = ViewerStateSerializer()
     source = SourceSerializer()  # type: ignore[assignment]
     attribution = AttributionSerializer()
+
+
+class ArtistAlbumSerializer(DiscoverAlbumSerializer):
+    release_date = serializers.CharField(allow_null=True)
+    release_date_precision = serializers.CharField(allow_null=True)
+
+
+class ArtistDetailSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.CharField()
+    mbid = serializers.CharField()
+    name = serializers.CharField()
+    sort_name = serializers.CharField()
+    type = serializers.CharField(allow_blank=True)
+    country = serializers.CharField(allow_blank=True)
+    disambiguation = serializers.CharField(allow_blank=True)
+    albums = ArtistAlbumSerializer(many=True)
+    albums_truncated = serializers.BooleanField()
+    source = SourceSerializer()  # type: ignore[assignment]
+    attribution = AttributionSerializer()

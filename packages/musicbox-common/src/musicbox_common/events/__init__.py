@@ -17,6 +17,7 @@ USER_REGISTERED = "identity.user.registered.v1"
 USER_PROFILE_UPDATED = "identity.user.profile_updated.v1"
 USER_STATUS_CHANGED = "identity.user.status_changed.v1"
 USER_DELETED = "identity.user.deleted.v1"
+CONTACT_EMAIL_SET = "identity.contact.email_set.v1"
 FOLLOW_CREATED = "core.follow.created.v1"
 LIKE_CREATED = "core.like.created.v1"
 COMMENT_CREATED = "core.comment.created.v1"
@@ -83,6 +84,12 @@ class UserDeletedV1(_Payload):
     deleted_at: datetime
 
 
+class ContactEmailSetV1(_Payload):
+    user_id: uuid.UUID
+    email: str = Field(min_length=3, max_length=320)
+    contact_version: int = Field(ge=1)
+
+
 class FollowCreatedV1(_Payload):
     follower_id: uuid.UUID
     followee_id: uuid.UUID
@@ -129,6 +136,7 @@ PAYLOADS: Final[Mapping[str, type[BaseModel]]] = {
     USER_PROFILE_UPDATED: UserProfileUpdatedV1,
     USER_STATUS_CHANGED: UserStatusChangedV1,
     USER_DELETED: UserDeletedV1,
+    CONTACT_EMAIL_SET: ContactEmailSetV1,
     FOLLOW_CREATED: FollowCreatedV1,
     LIKE_CREATED: LikeCreatedV1,
     COMMENT_CREATED: CommentCreatedV1,
@@ -144,6 +152,7 @@ def contract_schemas() -> dict[str, dict[str, Any]]:
 
 __all__ = [
     "COMMENT_CREATED",
+    "CONTACT_EMAIL_SET",
     "CONTENT_REMOVED",
     "CONTENT_RESTORED",
     "DEAD_LETTER_EXCHANGE",
@@ -158,6 +167,7 @@ __all__ = [
     "USER_STATUS_CHANGED",
     "CommentContext",
     "CommentCreatedV1",
+    "ContactEmailSetV1",
     "ContentRemovedV1",
     "ContentRestoredV1",
     "Envelope",

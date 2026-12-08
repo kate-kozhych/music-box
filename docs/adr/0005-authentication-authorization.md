@@ -21,7 +21,23 @@ Confirmed facts: the description promises JWT with refresh and revocation, "revo
 - **RBAC:** roles `USER`, `ADMIN` (DR‑07). A role → permission map lives in `musicbox-common.auth` (`content:moderate`, `users:manage`, `users:list`). Endpoints declare required permissions. **Ownership** is checked by per‑resource policy functions in Core (owner, content owner for comment deletion, visibility). The permission matrix is the test oracle (NFR‑022).
 - **Admin bootstrap:** an Identity CLI command (`python -m identity.cli bootstrap-admin`) reads env variables. It's run by the seed job (US‑040).
 
+## Implementation note (2026-12-02)
+
+The decision text above is kept as written. Where the code differs:
+
+- **JWKS:** no start‑up fetch and no retry with backoff. Core and Notification fetch the document lazily on the first verified token per process, cache it for 1 h, and refetch for an unknown `kid` at most once per 10 s after a successful fetch. A failed fetch keeps old keys; without a matching key the request gets `401 token_invalid`.
+- **Auth state writes:** Identity writes `auth:user:{sub}` on block, unblock and account deletion only. Password change writes nothing to Redis; it revokes the other refresh families in PostgreSQL, so other sessions keep their access tokens until expiry (≤ 15 min). NFR‑032 does not list password change. Role change is deferred (B‑26). The deny‑list check uses `EXISTS`.
+- **Redis unavailable:** fail‑open is chosen by HTTP method. Core: `GET`/`HEAD`/`OPTIONS` continue, other methods `503`. Notification: `GET`/`HEAD` continue, `POST` `503`. Identity: every bearer‑checked endpoint `503`; login and registration throttles are skipped. This includes authenticated and admin reads in Core, unlike the "public reads" wording above (`architecture.md` §5).
+
+Proposed improvements, not decided or implemented (author's direction, 2026-12-02; status of this ADR unchanged):
+
+- Revoke the other sessions' access tokens immediately on password change.
+- Fail closed for every request that needs a valid session, including authenticated and admin reads; keep public reads without authentication available.
+- Limit retries after a failed JWKS fetch; today the 10‑second limit counts from the last successful fetch and does not bound a series of failures.
+
+Evidence: `../documentation-reconciliation.md`.
+
 ## Consequences
 
-- Satisfies NFR‑031…033 and the description. Asymmetric signing needs a JWKS fetch at Core/Notification start‑up (retry with backoff; Compose health ordering).
+- Satisfies NFR‑031…033 and the description. Asymmetric signing needs a JWKS fetch ~~at Core/Notification start‑up (retry with backoff; Compose health ordering)~~ in Core and Notification. *Correction 2026‑12‑03:* as implemented, the first bearer token verified in each process fetches it (no start‑up fetch, no backoff loop); keys are cached for 1 h. See the implementation notes above and `../documentation-reconciliation.md` §1 row 1.
 - Redis becomes security‑relevant shared infrastructure (ADR‑0003).

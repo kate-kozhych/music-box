@@ -12,7 +12,7 @@ from django.db.models import F, QuerySet
 from django.db.models.expressions import RawSQL
 
 from musicbox_common.errors import AppError, ErrorCode, not_found
-from musicbox_core.apps.catalog.models import Album, AlbumRatingStats
+from musicbox_core.apps.catalog.models import Album, AlbumRatingStats, Artist
 from musicbox_core.apps.catalog.ports import ReleaseGroupSummary
 from musicbox_core.apps.catalog.provider import is_live
 from musicbox_core.apps.catalog.search_text import normalise
@@ -22,6 +22,7 @@ MAX_QUERY = 100
 NGRAM_TOKEN_SIZE = 2
 WORDS = re.compile(r"\w+")
 RATING_SCALE = 2
+ARTIST_ALBUM_LIMIT = 100
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +121,42 @@ def get_album(album_id: str) -> Album:
     return album
 
 
+@dataclass(frozen=True, slots=True)
+class ArtistDetail:
+    artist: Artist
+    albums: Sequence[Album]
+    albums_truncated: bool
+
+
+def get_artist(artist_id: str) -> Artist:
+    try:
+        parsed = uuid.UUID(artist_id)
+    except ValueError as exc:
+        raise not_found("No such artist.") from exc
+    artist = Artist.objects.filter(id=parsed).first()
+    if artist is None:
+        raise AppError(404, ErrorCode.UNKNOWN_ARTIST, "No such artist.")
+    return artist
+
+
+def artist_albums(artist: Artist) -> QuerySet[Album]:
+    return (
+        Album.objects.filter(id__in=artist.credits.values("album_id"))
+        .select_related("rating_stats")
+        .order_by(F("first_release_date").asc(nulls_last=True), "title", "id")
+    )
+
+
+def artist_detail(artist_id: str) -> ArtistDetail:
+    artist = get_artist(artist_id)
+    albums = list(artist_albums(artist)[: ARTIST_ALBUM_LIMIT + 1])
+    return ArtistDetail(
+        artist=artist,
+        albums=albums[:ARTIST_ALBUM_LIMIT],
+        albums_truncated=len(albums) > ARTIST_ALBUM_LIMIT,
+    )
+
+
 def album_summary(album: Album) -> dict[str, Any]:
     return {
         "id": str(album.id),
@@ -164,15 +201,20 @@ def release_date_payload(album: Album) -> tuple[str | None, str | None]:
 
 
 __all__ = [
+    "ARTIST_ALBUM_LIMIT",
     "MAX_QUERY",
     "MIN_QUERY",
+    "ArtistDetail",
     "SearchHit",
     "SearchResult",
     "album_detail_queryset",
     "album_summary",
+    "artist_albums",
+    "artist_detail",
     "boolean_query",
     "extra_hits",
     "get_album",
+    "get_artist",
     "local_hit",
     "local_search",
     "rating_stats",

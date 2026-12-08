@@ -12,6 +12,7 @@ from identity.accounts.handlers import register_account, update_profile
 from identity.bootstrap import Container
 from identity.kernel.outbox import OutboxEvent
 from musicbox_common.errors import AppError
+from musicbox_common.events import CONTACT_EMAIL_SET
 
 
 async def test_account_requires_authentication(client: httpx.AsyncClient) -> None:
@@ -47,7 +48,11 @@ async def test_patch_profile_updates_and_emits_event(
     assert response.json()["display_name"] == "Mia M."
     assert response.json()["bio"] == "<b>jazz</b> & shoegaze"
     async with container.session_factory() as session:
-        types = [e.type for e in (await session.scalars(select(OutboxEvent))).all()]
+        types = [
+            e.type
+            for e in (await session.scalars(select(OutboxEvent))).all()
+            if e.type != CONTACT_EMAIL_SET
+        ]
     assert types == ["identity.user.registered.v1", "identity.user.profile_updated.v1"]
 
 
@@ -95,7 +100,11 @@ async def test_an_unchanged_profile_publishes_no_event(
 
     assert response.status_code == 200
     async with container.session_factory() as session:
-        types = [e.type for e in (await session.scalars(select(OutboxEvent))).all()]
+        types = [
+            e.type
+            for e in (await session.scalars(select(OutboxEvent))).all()
+            if e.type != CONTACT_EMAIL_SET
+        ]
     assert types == ["identity.user.registered.v1"]
 
 

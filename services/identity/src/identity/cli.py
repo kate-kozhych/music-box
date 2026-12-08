@@ -9,6 +9,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from identity.accounts.model import password_problem
 from identity.administration.benchmark import BenchmarkTargetError, generate_d1_accounts
+from identity.administration.contacts import publish_email_contacts
 from identity.administration.demo import seed_demo_accounts
 from identity.administration.handlers import bootstrap_admin
 from identity.bootstrap import build_container
@@ -80,6 +81,17 @@ async def _seed_demo(settings: Settings) -> int:
     return 0
 
 
+async def _publish_email_contacts(settings: Settings) -> int:
+    container = build_container(settings)
+    try:
+        async with container.uow() as uow:
+            published = await publish_email_contacts(uow)
+    finally:
+        await container.aclose()
+    log.info("Email contact events queued", extra={"published_count": published})
+    return 0
+
+
 async def _generate_d1(settings: Settings, scale: float) -> int:
     container = build_container(settings)
     try:
@@ -108,6 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     d1.add_argument("--scale", type=float, default=1.0)
     d1.add_argument("--benchmark-stack", action="store_true", required=True)
+    sub.add_parser(
+        "publish-email-contacts",
+        help="Queue the private email contact event for live accounts that have none (idempotent)",
+    )
     sub.add_parser("generate-keys", help="Create the Ed25519 signing key if it doesn't exist")
     args = parser.parse_args(argv)
 
@@ -119,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "generate-d1":
         return asyncio.run(_generate_d1(settings, args.scale))
+    if args.command == "publish-email-contacts":
+        return asyncio.run(_publish_email_contacts(settings))
     if args.command == "seed-demo":
         return asyncio.run(_seed_demo(settings))
     return asyncio.run(_bootstrap_admin(settings))

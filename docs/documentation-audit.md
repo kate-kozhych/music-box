@@ -65,10 +65,10 @@ Reported results are listed with the commit and environment they apply to. A res
 | # | Decision | Options | Note |
 |---|---|---|---|
 | D1 | ADR status | Mark ADR-0001…0008 *Accepted* (author decision), or keep *Proposed* until the supervisor answers | Only the author can accept; nothing was changed |
-| D2 | Notification channel claim | Implement the optional email channel (Could, Mailpit) or state in the thesis that only in-app notifications exist | The diploma description named SES email |
+| D2 | Notification channel claim | Implement the optional email channel (Could, Mailpit) or state in the thesis that only in-app notifications exist | The diploma description named SES email. *Decided 2026‑12‑02:* new‑follower email is target‑mandatory, planned (`planned-features.md`). *Revised 2026‑12‑03:* through Amazon SES SMTP, not Mailpit. *Update (2026‑12‑04):* implemented, off by default; real SES demonstration pending |
 | D3 | Supervisor message | If unsent, update the draft (no replies, no genre browsing, no email); if sent, record the date and answer | `diploma-alignment.md` §5 |
 | D4 | Product name | "Music Box", "Musicbox 2.0" or "musicbox" as the single name in the thesis and docs | Wordmark is lowercase "musicbox" |
-| D5 | Replies, user search, role change | Keep deferred and report as limitations, or schedule after B-39 | Each is a Should/Must sub-item in `requirements.md` |
+| D5 | Replies, user search, role change | Keep deferred and report as limitations, or schedule after B-39 | Each is a Should/Must sub-item in `requirements.md`. *2026‑12‑02:* user search (and the artist page) are target‑mandatory, planned; replies and role change still open |
 
 ---
 

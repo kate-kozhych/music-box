@@ -15,6 +15,7 @@ import { EmptyState, LoadingState, QueryErrorState } from "@/shared/ui/States";
 
 import { formatAverage, formatReleaseDate, releaseTypeLabel } from "./albumFormat";
 import styles from "./album.module.css";
+import { ArtistCredit } from "./ArtistCredit";
 import { CatalogAttribution } from "./CatalogAttribution";
 import { RatingHistogram } from "./RatingHistogram";
 import { AlbumRatingControl } from "@/features/ratings/AlbumRatingControl";
@@ -39,7 +40,7 @@ function AlbumHeader({ album }: { album: AlbumDetail }) {
         <h1 className={styles.title} tabIndex={-1} data-page-heading>
           {album.title}
         </h1>
-        <p className={styles.artist}>{album.artist_credit}</p>
+        <ArtistCredit credit={album.artist_credit} artists={album.artists} />
         <dl className={styles.meta}>
           <div>
             <dt>Released</dt>

@@ -1,5 +1,7 @@
 export const PAGE_PARAM = "page";
 export const QUERY_PARAM = "q";
+export const SEARCH_TYPE_PARAM = "type";
+export const SORT_PARAM = "sort";
 
 export function parsePage(value: string | null): number {
   const page = Number(value);
@@ -10,6 +12,10 @@ export function albumPath(album: { id: string | null; mbid: string }): string {
   return album.id === null
     ? `/albums/mbid/${encodeURIComponent(album.mbid)}`
     : `/albums/${encodeURIComponent(album.id)}`;
+}
+
+export function artistPath(artistId: string): string {
+  return `/artists/${encodeURIComponent(artistId)}`;
 }
 
 export function profilePath(username: string): string {

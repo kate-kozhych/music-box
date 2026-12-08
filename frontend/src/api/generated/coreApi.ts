@@ -130,6 +130,15 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["reviews"],
             }),
+            artistsRetrieve: build.query<
+                ArtistsRetrieveApiResponse,
+                ArtistsRetrieveApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/api/v1/artists/${queryArg.artistId}`,
+                }),
+                providesTags: ["catalog"],
+            }),
             commentsDestroy: build.mutation<
                 CommentsDestroyApiResponse,
                 CommentsDestroyApiArg
@@ -408,6 +417,19 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["likes"],
             }),
+            usersSearch: build.query<UsersSearchApiResponse, UsersSearchApiArg>(
+                {
+                    query: (queryArg) => ({
+                        url: `/api/v1/users`,
+                        params: {
+                            page: queryArg.page,
+                            q: queryArg.q,
+                            size: queryArg.size,
+                        },
+                    }),
+                    providesTags: ["profiles"],
+                },
+            ),
             usersRetrieve: build.query<
                 UsersRetrieveApiResponse,
                 UsersRetrieveApiArg
@@ -576,6 +598,10 @@ export type AlbumReviewsCreateApiArg = {
     albumId: string;
     reviewCreateRequest: ReviewCreateRequest;
 };
+export type ArtistsRetrieveApiResponse = /** status 200  */ ArtistDetail;
+export type ArtistsRetrieveApiArg = {
+    artistId: string;
+};
 export type CommentsDestroyApiResponse = unknown;
 export type CommentsDestroyApiArg = {
     commentId: string;
@@ -618,7 +644,7 @@ export type DiscoverAlbumsListApiArg = {
     page?: number;
     /** 1-50, default 20 */
     size?: number;
-    sort?: "popular";
+    sort?: "popular" | "top_rated";
 };
 export type FeedHomeApiResponse = /** status 200  */ FeedPage;
 export type FeedHomeApiArg = {
@@ -702,6 +728,15 @@ export type ReviewLikeDestroyApiArg = {
 export type ReviewLikeCreateApiResponse = unknown;
 export type ReviewLikeCreateApiArg = {
     targetId: string;
+};
+export type UsersSearchApiResponse = /** status 200  */ UserSearchPage;
+export type UsersSearchApiArg = {
+    /** 1-based, default 1 */
+    page?: number;
+    /** 2-50 characters after trimming */
+    q: string;
+    /** 1-20, default 20 */
+    size?: number;
 };
 export type UsersRetrieveApiResponse = /** status 200  */ PublicProfile;
 export type UsersRetrieveApiArg = {
@@ -966,6 +1001,32 @@ export type ReviewCreateRequest = {
     body: string;
     rating?: number | null;
 };
+export type ArtistAlbum = {
+    artist_credit: string;
+    average: number | null;
+    cover_url: string | null;
+    id: string;
+    mbid: string;
+    rating_count: number;
+    release_date: string | null;
+    release_date_precision: string | null;
+    title: string;
+    type: string;
+    year: number | null;
+};
+export type ArtistDetail = {
+    albums: ArtistAlbum[];
+    albums_truncated: boolean;
+    attribution: Attribution;
+    country: string;
+    disambiguation: string;
+    id: string;
+    mbid: string;
+    name: string;
+    sort_name: string;
+    source: Source;
+    type: string;
+};
 export type Comment = {
     author: UserSummary | null;
     body: string;
@@ -1088,6 +1149,24 @@ export type CommentInputRequest = {
 export type PatchedReviewEditRequest = {
     body?: string;
 };
+export type StatusEnum = "active" | "blocked";
+export type UserSearchItem = {
+    avatar_url: string | null;
+    display_name: string;
+    /** Always active for guests and users; Admins also see blocked users (C05).
+    
+    * `active` - active
+    * `blocked` - blocked */
+    status: StatusEnum;
+    user_id: string;
+    username: string;
+};
+export type UserSearchPage = {
+    items: UserSearchItem[];
+    page: number;
+    size: number;
+    total: number;
+};
 export type Counts = {
     diary_entries: number;
     followers: number;
@@ -1164,6 +1243,8 @@ export const {
     useAlbumReviewsListQuery,
     useLazyAlbumReviewsListQuery,
     useAlbumReviewsCreateMutation,
+    useArtistsRetrieveQuery,
+    useLazyArtistsRetrieveQuery,
     useCommentsDestroyMutation,
     useCommentsPartialUpdateMutation,
     useCommentLikeDestroyMutation,
@@ -1198,6 +1279,8 @@ export const {
     useReviewCommentsCreateMutation,
     useReviewLikeDestroyMutation,
     useReviewLikeCreateMutation,
+    useUsersSearchQuery,
+    useLazyUsersSearchQuery,
     useUsersRetrieveQuery,
     useLazyUsersRetrieveQuery,
     useUserDiaryListQuery,

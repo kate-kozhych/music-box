@@ -1,9 +1,14 @@
 %% Musicbox 2.0 — C4 level 2 (container) diagram
 %% Source of truth for docs/architecture.md §2. Edit here, then copy into the docs.
+%% Revised 2026-12-02: Celery enqueue from core-api and core-consumer through Redis db1; JWKS fetched lazily, not at start-up.
+%% Revised 2026-12-02 (target scope): Mailpit and the SMTP arrow are planned, not implemented (docs/planned-features.md).
+%% Revised 2026-12-03 (target scope): Mailpit replaced by Amazon SES (external, optional, SMTP over TLS); still planned, not implemented.
+%% Revised 2026-12-04: the SES SMTP channel is implemented, disabled by default; the real SES demonstration has not been run.
 flowchart TB
     guest(["Guest / User / Admin<br/>[Person, web browser]"])
     mb[("MusicBrainz API<br/>[External system]<br/>music metadata, 1 req/s")]
     caa[("Cover Art Archive<br/>[External system]<br/>album artwork URLs")]
+    ses[("Amazon SES SMTP<br/>[External system, optional,<br/>off by default]<br/>new-follower email, sandbox,<br/>one allowed recipient")]
 
     subgraph sys["Musicbox 2.0 — one Docker Compose project"]
         direction TB
@@ -44,18 +49,20 @@ flowchart TB
     nt --> mg
 
     id -->|"writes auth:*"| redis
-    capi -->|"reads auth:*, cache, limiter"| redis
+    capi -->|"reads auth:*, cache, limiter,<br/>enqueues Celery tasks"| redis
     nt -->|"reads auth:*"| redis
     cwk -->|"broker, limiter"| redis
+    ccon -->|"enqueues erasure tasks"| redis
 
     id -->|"publishes identity.user.*"| mq
     cwk -->|"publishes core.*"| mq
     mq -->|"identity.user.*"| ccon
     mq -->|"identity.user.*, core.*"| nt
 
-    capi -.->|"JWKS, cached"| id
-    nt -.->|"JWKS, cached"| id
+    capi -.->|"JWKS on first use, cached 1 h"| id
+    nt -.->|"JWKS on first use, cached 1 h"| id
 
     capi -->|"search / lookup, rate-limited"| mb
     cwk -->|"lazy refresh, rate-limited"| mb
     guest -->|"loads images"| caa
+    nt -.->|"SMTP + TLS, only when email is enabled"| ses

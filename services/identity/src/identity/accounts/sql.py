@@ -3,10 +3,12 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from identity.accounts.model import Account, AccountStatus
+from identity.kernel.outbox import OutboxEvent
+from musicbox_common.events import CONTACT_EMAIL_SET
 
 
 class SqlAccountRepository:
@@ -33,6 +35,20 @@ class SqlAccountRepository:
             Account.email == email, Account.status != AccountStatus.DELETED.value
         )
         return (await self._session.scalars(stmt)).one_or_none()
+
+    async def live_without_contact_event(self) -> Sequence[Account]:
+        published = select(OutboxEvent.payload["user_id"].astext).where(
+            OutboxEvent.type == CONTACT_EMAIL_SET
+        )
+        stmt = (
+            select(Account)
+            .where(
+                Account.status != AccountStatus.DELETED.value,
+                cast(Account.id, String).not_in(published),
+            )
+            .order_by(Account.created_at, Account.id)
+        )
+        return (await self._session.scalars(stmt)).all()
 
     async def count_active_admins(self, *, for_update: bool = False) -> int:
         if for_update:

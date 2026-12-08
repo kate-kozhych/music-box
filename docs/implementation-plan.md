@@ -86,6 +86,15 @@ musicbox/
 
 Notes: there's one `pyproject.toml` per service, so each container contains only its own dependencies. `musicbox-common` is a Poetry path dependency. Frontend feature folders mirror the backend capability areas.
 
+*As implemented (2026-12-02):* the tree above is the plan. The repository differs in these places:
+
+- `compose.dev.yaml` has no Vite service; the SPA dev server runs on the host (`README.md`). `gateway/nginx.conf` is not templated, and the SPA is built in `gateway/Dockerfile`; `frontend/` has no Dockerfile.
+- `packages/musicbox-common` also has `ids.py`, `redis_client.py` and `benchmark.py`.
+- Identity: `kernel/` holds `uow.py`, `clock.py`, `db.py`, `outbox.py`, `media.py`, `ports.py` (no `ids.py` or `errors.py`); `avatars/` adds `rules.py`; `administration/` holds `handlers.py`, `http.py`, `model.py`, `demo.py`, `benchmark.py` (no `commands.py` or `queries.py`).
+- Core: `config/settings/` holds `base.py`, `test.py`, `typecheck.py` (no `prod.py`); there is a thirteenth app, `demo`; not every app has `policies.py`, `events.py` or `tasks.py`, and `profiles` has no models; account erasure is in per‑app `erasure.py` files; tests are `tests/{unit,integration,api}` (no `contracts/` folder).
+- Notification: modules are packages with one `__init__.py` each (`inbox`, `notifications`, `snapshots`, `content`) plus top‑level `app.py`, `api.py`, `auth.py`, `db.py`, `bootstrap.py`, `settings.py`, `benchmark.py`; `channels/` is empty (no `email.py`).
+- `load/` holds only a README (k6 not implemented); the D‑1 generator is `make d1` with per‑service commands. `tools/` holds `smoke_api.py`, `export_openapi.py`, `record_fixtures.py`, `generate_dev_fixtures.py`, `seed_snapshot.py`, `check_coverage.py` and `check_service_isolation.py` (no `env_check.py`).
+
 ---
 
 ## 3. Important Interfaces and Dependencies
@@ -116,7 +125,7 @@ Notes: there's one `pyproject.toml` per service, so each container contains only
 | Core | `DomainEventBus` (in‑process, synchronous, inside the transaction) | simple registry in `platform` |
 | Core | `Outbox` | Django model + Celery relay |
 | Notification | `NotificationRepository`, `SnapshotRepository`, `ProcessedEvents` | PyMongo Async |
-| Notification | `EmailSender` (Could) | SMTP → Mailpit |
+| Notification | `EmailSender` (Could; *2026‑12‑02: target scope; 2026‑12‑04: implemented, off by default*) | ~~SMTP → Mailpit (demo) or an external SMTP server (settings)~~ *2026‑12‑03:* SMTP with TLS → Amazon SES (settings, off by default); a fake for tests |
 
 ### 3.3 Contracts between deployable parts
 
@@ -227,7 +236,7 @@ Details are in `backlog.md` v0.2. Changes caused by the architecture:
 | Resized | B‑02 M → L; B‑04 M → S |
 | Re‑assigned to services | B‑09 and B‑26 span Identity + Core; B‑29/B‑30 moved to Notification |
 | Raised to Must (thesis commitments) | B‑10 avatars, B‑28 explore/global feed |
-| Deferred up front | B‑17, B‑31, favourites, replies, content‑owner comment deletion, role change, links, genre browsing |
+| Deferred up front | ~~B‑17, B‑31,~~ favourites, replies, content‑owner comment deletion, role change, links, genre browsing. *2026‑12‑02:* B‑17 and B‑31 (and new B‑53) are target‑mandatory (§9); *2026‑12‑04:* implemented |
 | New checkpoint | End of M1 (backlog §4) |
 
 ---
@@ -267,3 +276,21 @@ From `backlog.md` §6: **≈ 88.5 days (lower bounds) to ≈ 117 days (midpoints
 | P4‑06 | Messaging spine + projections + follow + Notification skeleton: **the vertical slice** | Register → follow → FOLLOW notification passes end to end; event latency measured | B‑48, B‑49, B‑11, B‑51 |
 | P4‑07 | Permission‑test harness with the first rows (P01, P08, P09, S01) | Harness in CI | B‑07 |
 | P4‑08 | **End‑of‑M1 checkpoint** | Decision recorded (continue / reduce / fallback) | backlog §4 |
+
+---
+
+## 9. Target‑Scope Additions (planned 2026‑12‑02, implemented 2026‑12‑04)
+
+*Added after the author's decision to make user search, the artist page and the new‑follower email mandatory for the target version.* *Update (2026‑12‑04):* steps 2–4 are implemented and tested (step 4 with a fake sender and a local SMTP stub, disabled by default); the manual SES sandbox demonstration of step 4 and the open decisions of step 1 remain. Step 5 was done for the application documents only; the thesis text is not changed. Results: `evaluation/target-scope-2026-12-04.md`. *Original note:* none of this was implemented when the section was written. Code changes are a separate later task; this section only records the plan. Design, acceptance criteria, tests and open questions: `planned-features.md`.
+
+| Step | Backlog | Work | Depends on |
+|---|---|---|---|
+| 1 | — | Author decisions EQ‑2, EQ‑5…EQ‑10, SQ‑1, SQ‑2, AQ‑1, AQ‑2 (`planned-features.md`; EQ‑1, EQ‑3, EQ‑4 settled 2026‑12‑03). *Done 2026‑12‑08* | — |
+| 4a | B‑54 | *(added 2026‑12‑08, not started)* Email opt‑out: Notification setting and own‑user endpoint, sender skip rule `recipient_opted_out`, Settings toggle, tests, contracts (`planned-features.md` §1.10) | B‑53 |
+| 2 | B‑31 | Core `GET /users?q=` + `display_name` index migration + tests; contracts; People tab on `/search`; browser test | B‑09, B‑33, B‑34 (done) |
+| 3 | B‑17 | Core `GET /artists/{id}` + `join_phrase` on album artists + tests; contracts; `/artists/:artistId` page and linked album credit; browser test | B‑16, B‑34 (done) |
+| 4 | B‑53 | `musicbox-common` event and schema → Identity outbox row, anonymisation, backfill CLI → Notification binding, contacts, jobs, `EmailSender` port + SMTP adapter, sender task, settings → ~~Compose `mailpit` and~~ `.env.example` → tests with a fake sender ~~and one Mailpit end‑to‑end check~~. *Revised 2026‑12‑03:* SES SMTP adapter with TLS, allow‑list and minimum send interval; `.env.example` keys empty and disabled; README SES section; no Compose change; tests with a fake sender and a local SMTP stub, including the planned resend‑window test (SES accepted, process stopped before `sent`, restart; asserts a possible second send, not exactly‑once); then a manual SES sandbox demonstration (author's AWS setup, recorded separately: accepted by SES vs seen in the mailbox) | B‑11, B‑51 (done); step 1 |
+| 5 | B‑45 | Synchronisation checklist (`planned-features.md` §6): code, tests, contracts, docs, evaluation records, thesis | 2–4 |
+
+Steps 2–4 are independent and can be done in any order; the order above starts with the smallest risk. Each step ends with `make lint`, the affected test suites, `make contracts-check` and a recorded result with its commit.
+

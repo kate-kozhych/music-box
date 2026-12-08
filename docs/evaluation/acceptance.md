@@ -8,6 +8,8 @@
 | Machine | Apple Silicon Mac, 10 CPUs, 32 GB; Docker Desktop with 10 CPUs and 7.7 GB |
 | Earlier evidence | `b39.md` (responsive and accessibility pass), `pass1.md` (demo seed, D-1, browser suite) |
 
+*Update (2026-12-02, evening):* `feat/frontend-admin-moderation`, `test/demo-seed-e2e` and `docs/acceptance-prep` were merged into `main` with merge commits `8713d1d`, `4e4ab10` and `b4b2569`, followed by the documentation commit `31440ae`; `origin/main` pointed to `31440ae` when this note was written. GitHub Actions results for these commits were not checked. The checks below ran before that merge, on `06d9c47`.
+
 This record lists what was run and what was not. It makes no claim that the application is free of defects or fully secure.
 
 ## 1. Home feed latency investigation
@@ -40,11 +42,11 @@ Run on the final code unless stated. "Fresh" means a new Compose project with em
 | Firefox, WebKit/Safari, Edge | **Not run**: engines not installed; the CI job that would run them has never executed |
 | Remote CI (GitHub Actions) on this branch | **Not run**: nothing pushed |
 | Screen readers, real phones and tablets | Not run (`b39.md` §5 has the script) |
-| Clean-machine walkthrough by a second person (requirements §12.1) | Not run |
+| Clean-machine walkthrough by a second person (requirements §11.1; numbered §12.1 before the 2026-12-02 renumbering) | Not run |
 
 ## 3. Known limitations
 
-**Not built (deferred in `backlog.md` §5):** user search, artist pages, favourites, comment replies, content-owner comment deletion, role changes, "listen on" links and genre browsing. Email notifications are not implemented; whether they are reported as deferred is an open author decision (`documentation-audit.md`).
+**Not built (deferred in `backlog.md` §5):** user search, artist pages, favourites, comment replies, content-owner comment deletion, role changes, "listen on" links and genre browsing. Email notifications are not implemented; whether they are reported as deferred is an open author decision (`documentation-audit.md`). *Update (2026-12-02, after this record):* the author made user search, the artist page and the new‑follower email mandatory for the target version. They are planned and not implemented; the checks above were run without them and say nothing about them (`planned-features.md`). *Update (2026‑12‑04):* they are now implemented; their checks are recorded separately in `target-scope-2026-12-04.md`, and this record is unchanged.
 
 **Behaviour to expect:**
 - Offline catalog of 278 recorded MusicBrainz albums; no cover art, placeholders instead. Live MusicBrainz mode was not part of this validation.

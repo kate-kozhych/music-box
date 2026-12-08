@@ -32,6 +32,7 @@ from identity.sessions.store import RedisAuthStateWriter
 from musicbox_common.auth import user_state_key
 from musicbox_common.errors import AppError
 from musicbox_common.events import (
+    CONTACT_EMAIL_SET,
     USER_DELETED,
     USER_REGISTERED,
     UserDeletedV1,
@@ -198,17 +199,24 @@ async def test_deletion_anonymizes_profile_events_without_affecting_other_users(
     async with container.session_factory() as session:
         events = (await session.scalars(select(OutboxEvent))).all()
     own = [e for e in events if e.payload["user_id"] == user_id]
-    assert len(own) == 3
+    assert len(own) == 4
     for event in own:
         assert "private_name" not in str(event.payload)
         assert "Unique Private" not in str(event.payload)
         if event.type == USER_REGISTERED:
             assert UserRegisteredV1.model_validate(event.payload).display_name == "[deleted]"
+        elif event.type == CONTACT_EMAIL_SET:
+            assert event.payload["email"] == f"{uuid.UUID(user_id).hex}@deleted.invalid"
         elif event.type != USER_DELETED:
             assert UserProfileUpdatedV1.model_validate(event.payload).bio == ""
     assert any(
         e.payload["user_id"] == other.json()["user"]["id"]
         and e.payload.get("username") == "other_user"
+        for e in events
+    )
+    assert any(
+        e.payload["user_id"] == other.json()["user"]["id"]
+        and e.payload.get("email") == "other_user@example.com"
         for e in events
     )
 
@@ -221,8 +229,9 @@ async def test_failed_deletion_rolls_back_outbox_anonymization(
     with pytest.raises(RuntimeError):
         await delete(client, registered.json()["access_token"])
     async with container.session_factory() as session:
-        event = (await session.scalars(select(OutboxEvent))).one()
-    assert event.payload["username"] == "kept_name"
+        events = {e.type: e for e in (await session.scalars(select(OutboxEvent))).all()}
+    assert events[USER_REGISTERED].payload["username"] == "kept_name"
+    assert events[CONTACT_EMAIL_SET].payload["email"] == "kept_name@example.com"
 
 
 async def test_upgrade_anonymizes_existing_deleted_users_outbox(
@@ -244,15 +253,15 @@ async def test_upgrade_anonymizes_existing_deleted_users_outbox(
             await session.execute(
                 update(OutboxEvent).where(OutboxEvent.event_id == event_id).values(payload=payload)
             )
-    migration = ScriptDirectory.from_config(_alembic_config(container.settings)).get_revision(
-        "0002"
-    )
-    assert migration is not None
+    scripts = ScriptDirectory.from_config(_alembic_config(container.settings))
+    migrations = [scripts.get_revision(revision) for revision in ("0002", "0003")]
 
     def upgrade(connection: Connection) -> None:
         with Operations.context(MigrationContext.configure(connection)):
-            migration.module.upgrade()
-            migration.module.upgrade()
+            for migration in migrations:
+                assert migration is not None
+                migration.module.upgrade()
+                migration.module.upgrade()
 
     async with container.engine.begin() as connection:
         await connection.run_sync(upgrade)
@@ -260,6 +269,7 @@ async def test_upgrade_anonymizes_existing_deleted_users_outbox(
         events = (await session.scalars(select(OutboxEvent))).all()
     assert all(e.payload["user_id"] == user_id for e in events)
     assert "old_name" not in str([e.payload for e in events])
+    assert {e.type for e in events} >= {CONTACT_EMAIL_SET}
     assert "Old biography" not in str([e.payload for e in events])
 
 

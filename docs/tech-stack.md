@@ -66,7 +66,7 @@ Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS
 | Packaging | **Poetry 2** per service; `musicbox-common` as a path dependency | ✅ | Same tool as before; no new learning |
 | Containers | Docker Engine ≥ 24 + Compose v2; multi‑stage Dockerfiles (dev/prod targets) | ✅ | NFR‑001…004 |
 | Gateway | **Nginx** (stable) | ➕ | Single origin, SPA, `/media`, security headers |
-| Optional | Mailpit (email channel), an S3‑compatible adapter (avatars) | 🔷 (AWS SES/S3 named) | Off by default (NFR‑009) |
+| Optional | Mailpit (email channel), an S3‑compatible adapter (avatars) | 🔷 (AWS SES/S3 named) | Off by default (NFR‑009). *2026‑12‑02:* Mailpit is planned for the target‑scope new‑follower email (not in `compose.yaml` yet); a Python SMTP client (for example `aiosmtplib`) would be a new Notification dependency (`planned-features.md` §1.4). *2026‑12‑03:* Mailpit is no longer planned; the email goes through the **Amazon SES SMTP interface**, optional and off by default, so SES stays optional as in the row below; same SMTP client, no AWS SDK (`planned-features.md` §1.7). *Update (2026‑12‑04):* implemented with the standard library `smtplib` (run in a worker thread), so no new dependency; tests use a hand‑written loopback SMTP stub |
 | CI | GitHub Actions (no deployment, no secrets) | ✅ | NFR‑026 |
 
 ## 5. Deliberately **not** used (unnecessary complexity for this project)
@@ -81,4 +81,4 @@ Version and support facts were checked on 2026‑10‑18 **[C]**: Django 5.2 LTS
 | GraphQL, WebSockets/SSE | REST is required by the thesis goals; notifications poll every 60 s (PD‑14) |
 | OAuth/OIDC provider (Keycloak) | Own JWT issuer is a thesis commitment; an external IdP would hide the implementation |
 | Fan‑out‑on‑write feed | Only as an experiment (ADR‑0007) |
-| Mandatory AWS (S3, SES) | Conflicts with the local‑run requirement (NFR‑003) |
+| Mandatory AWS (S3, SES) | Conflicts with the local‑run requirement (NFR‑003). *2026‑12‑03:* SES is planned as an **optional** SMTP channel for the new‑follower email, off by default; it stays non‑mandatory |

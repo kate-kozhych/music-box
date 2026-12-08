@@ -122,7 +122,7 @@ logs: ## Follow logs of all services
 	$(COMPOSE) logs -f --tail=100
 
 .PHONY: up-dev
-up-dev: ## Start the stack with the dev override (bind mounts, autoreload, Vite)
+up-dev: ## Start the stack with the dev override (bind mounts, autoreload, datastore ports; run the Vite dev server on the host)
 	$(require_compose)
 	$(COMPOSE_DEV) up --build
 

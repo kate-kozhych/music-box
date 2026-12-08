@@ -109,6 +109,32 @@ Tested by: ______  Date: ______  Commit: ______  Browser: ______
 | 10.1 | Make the window phone-sized (or use the browser's device mode) | A bottom bar with Feed, Search, Log, Notifications, Profile; no sideways scrolling | |
 | 10.2 | Open an album and "Log a listen" | The dialog fits the screen and its buttons can be reached | |
 
+## 11. People, artists and rankings (added 2026-12-04)
+
+| # | Steps | Expected | ✓/✗ |
+|---|---|---|---|
+| 11.1 | Search, choose "People", type `demo` | A paginated list of demo users with avatar, display name and `@username`; no email | |
+| 11.2 | Open a person from the list | Their profile page opens | |
+| 11.3 | People tab with `d` only, then with a name nobody has | "Type at least 2 characters." hint, then "No people found"; no error | |
+| 11.4 | As `admin`, block a demo user, then search for them as a guest and as `admin` | The guest does not see them; `admin` sees them with a "Blocked" label (unblock afterwards) | |
+| 11.5 | Open "Mezzanine", click "Massive Attack" in the credit | The artist page lists its Albums and EPs in the local catalog, oldest first, with "View on MusicBrainz" and the MusicBrainz attribution | |
+| 11.6 | Click an album on the artist page, then go back | The album page opens; back returns to the artist page | |
+| 11.7 | Open `/artists/00000000-0000-0000-0000-000000000000` | The "page not found" view | |
+| 11.8 | On Discover, choose "Top rated", then "Popular", then press Back | Top rated lists only rated albums by average (hint about the simple average); Popular is unchanged; Back returns to Top rated | |
+| 11.9 | Repeat 11.1, 11.5 and 11.8 in a phone-sized window | No sideways scrolling | |
+
+## 12. New-follower email through Amazon SES (optional, needs the author's SES sandbox)
+
+Run only with the setup in the README section "Email through Amazon SES (optional)". Write no address, credential or region-specific identifier on this sheet; use placeholders such as `demo-recipient@example.com`. *Evidence (author's decision 2026‑12‑08):* a screenshot of the received message with the address hidden, and an anonymised record of the send (job status, time, attempt). A SES message id is recorded only if the SMTP reply provided one. The demonstration account is registered by hand through the UI.
+
+| # | Steps | Expected | ✓/✗ |
+|---|---|---|---|
+| 12.1 | Start with `NOTIF_EMAIL_ENABLED=false` (the default) and follow someone | In-app notification as before; `/health/ready` of notification is 200; no email | |
+| 12.2 | Enable the channel, restart `notification`, and as another user follow the demonstration account | In-app notification as before; the job in `email_jobs` becomes `sent` (**accepted by SES**); `provider_message_id` is filled only if the SMTP reply provided one | |
+| 12.3 | Open the demonstration mailbox | The message "… started following you" with the follower's profile link is there (**seen in the mailbox**; record separately from 12.2) | |
+| 12.4 | Follow a second account whose address is not on the allow-list | In-app notification; the job is `skipped` with `recipient_not_allowed`; no message anywhere | |
+| 12.5 | Set a wrong `NOTIF_SES_SMTP_PASSWORD`, restart, follow the demonstration account from a third user | In-app notification still appears; the job is `failed` with `smtp_535`; logs show no address or password | |
+
 ## Notes
 
-Known limitations to expect, not defects: no cover art in offline mode; no user search, artist pages, favourites, comment replies or role changes; notifications and blocks arrive after a short delay; email notifications are not sent. See `docs/evaluation/acceptance.md` for the full list.
+Known limitations to expect, not defects: no cover art in offline mode; no favourites, comment replies or role changes; artist pages list only albums already in the local catalog; notifications and blocks arrive after a short delay; email is off by default and, when enabled, goes only to allowed addresses. *(Before 2026‑12‑04 this line also listed user search and artist pages as missing.)* See `docs/evaluation/acceptance.md` for the full list. User search, artist pages and the new‑follower email are planned for the target version (`docs/planned-features.md`); this checklist will get steps for them once they are built. *Note (2026‑12‑03):* the planned steps are user search and the artist page (`planned-features.md` §2.5, §3.6) and an SES sandbox demonstration of the email (`planned-features.md` §1.6) that records separately "accepted by SES" and "seen in the mailbox", plus a non‑allowed recipient, an SES error and a start without SES. *Update (2026‑12‑04):* the steps now exist in §11 below; the user search, artist page and ranking steps were exercised by the browser suite, and the SES steps have not been run.

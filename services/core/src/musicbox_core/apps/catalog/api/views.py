@@ -29,6 +29,7 @@ from musicbox_core.apps.catalog import (
 from musicbox_core.apps.catalog.api.serializers import (
     AlbumDetailSerializer,
     AlbumSearchPageSerializer,
+    ArtistDetailSerializer,
     DiscoverAlbumPageSerializer,
 )
 from musicbox_core.apps.catalog.coverart import SIZE_250, front_url
@@ -96,12 +97,19 @@ class DiscoverAlbumsView(APIView):
         ],
         responses=DiscoverAlbumPageSerializer,
         operation_id="discover_albums_list",
-        summary="Popular albums (most rated first; unrated albums by newest release)",
+        summary="Discover albums: popular (default) or top rated",
+        description=(
+            "sort=popular: rated albums by rating count, then average, then id; then unrated "
+            "albums by newest release. sort=top_rated: only rated albums, by the exact "
+            "(unrounded) average rating, then rating count, then id. top_rated is a simple "
+            "average with no minimum number of ratings, so one high rating can rank above "
+            "many slightly lower ones."
+        ),
         tags=["catalog"],
     )
     def get(self, request: Request) -> Response:
-        discovery.parse_sort(request.query_params.get("sort"))
-        result = discovery.popular_albums(
+        result = discovery.discover_albums(
+            discovery.parse_sort(request.query_params.get("sort")),
             page=search.parse_page(request.query_params.get("page")),
             size=search.parse_size(request.query_params.get("size")),
         )
@@ -161,6 +169,45 @@ class AlbumByMbidView(APIView):
         album = _import_album(normalised)
         fresh = selectors.album_detail_queryset().get(pk=album.pk)
         return Response(AlbumDetailSerializer(album_payload(fresh, request)).data)
+
+
+class ArtistDetailView(APIView):
+    @access(Access.PUBLIC)
+    @extend_schema(
+        responses=ArtistDetailSerializer,
+        operation_id="artists_retrieve",
+        summary=(
+            "Artist page by local id: Albums and EPs already in the local catalog "
+            "(oldest first, at most 100); never calls MusicBrainz"
+        ),
+        tags=["catalog"],
+    )
+    def get(self, request: Request, artist_id: str) -> Response:
+        detail = selectors.artist_detail(artist_id)
+        artist = detail.artist
+        payload = {
+            "id": str(artist.id),
+            "mbid": artist.mbid,
+            "name": artist.name,
+            "sort_name": artist.sort_name,
+            "type": artist.type,
+            "country": artist.country,
+            "disambiguation": artist.disambiguation,
+            "albums": [_artist_album(album) for album in detail.albums],
+            "albums_truncated": detail.albums_truncated,
+            "source": attribution.artist_source(artist.mbid),
+            "attribution": attribution.notice(),
+        }
+        return Response(ArtistDetailSerializer(payload).data)
+
+
+def _artist_album(album: Album) -> dict[str, Any]:
+    release_date, precision = selectors.release_date_payload(album)
+    return {
+        **_discover_item(album),
+        "release_date": release_date,
+        "release_date_precision": precision,
+    }
 
 
 def _import_album(mbid: str) -> Album:

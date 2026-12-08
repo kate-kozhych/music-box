@@ -1,6 +1,6 @@
 # Import contracts for the Notification Service (NFR-029).
 # Run: poetry run lint-imports
-# inbox (consumer) -> notifications -> content, snapshots; channels are leaf adapters.
+# inbox (consumer) -> emails -> notifications -> content, snapshots; channels are leaf adapters.
 
 [importlinter]
 root_package = notifier
@@ -12,6 +12,7 @@ containers =
     notifier
 layers =
     inbox
+    emails
     notifications
     content | snapshots
     channels

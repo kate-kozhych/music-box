@@ -162,3 +162,26 @@ async def test_restarts_rerun_the_upgrade_idempotently_and_keep_rejecting_late_e
     assert state is not None
     assert state["settled_at"] is None
     assert await db[NOTIFICATIONS].count_documents({}) == 0
+
+
+def test_an_enabled_email_channel_runs_beside_readiness_without_reaching_ses() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        consumers_enabled=False,
+        email_enabled=True,
+        ses_region="eu-central-1",
+        ses_smtp_host="127.0.0.1",
+        ses_smtp_port=9,
+        ses_smtp_username="stub-user",
+        ses_smtp_password="stub-password",
+        email_from="musicbox <no-reply@example.com>",
+        email_allowed_recipients="ann@example.com",
+    )
+    app = app_module.create_app(settings)
+
+    with TestClient(app) as client:
+        assert _eventually(lambda: app.state.email_dispatcher.state == "running")
+        ready = client.get("/health/ready")
+        assert ready.status_code == 200
+        assert "email" not in ready.json()
+
+    assert app.state.email_dispatcher.state == "stopped"

@@ -18,9 +18,11 @@ from musicbox_common.redis_client import async_client
 from notifier import api
 from notifier.auth import Authenticator
 from notifier.bootstrap import StoreBootstrap
-from notifier.db import ensure_indexes
-from notifier.inbox import EventConsumer
-from notifier.settings import Settings
+from notifier.channels.ses_smtp import SesSmtpSender
+from notifier.db import Database, ensure_indexes
+from notifier.emails.dispatcher import DispatchPolicy, EmailDispatcher, EmailIdentity
+from notifier.inbox import EventConsumer, routes
+from notifier.settings import EmailChannelConfig, Settings
 
 log = logging.getLogger(__name__)
 
@@ -30,9 +32,23 @@ BOOTSTRAP_INITIAL_BACKOFF_S = 1.0
 BOOTSTRAP_MAX_BACKOFF_S = 30.0
 
 
+def email_dispatcher(database: Database, config: EmailChannelConfig) -> EmailDispatcher:
+    return EmailDispatcher(
+        database,
+        SesSmtpSender(config.smtp),
+        EmailIdentity(
+            sender=config.sender,
+            allowed_recipients=config.allowed_recipients,
+            public_base_url=config.public_base_url,
+        ),
+        policy=DispatchPolicy(min_interval_seconds=config.min_interval_seconds),
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     configure("notification", settings.log_level)
+    email_config = settings.email_channel()
     mongo: AsyncMongoClient[Any] = AsyncMongoClient(
         settings.mongo_url.get_secret_value(), serverSelectionTimeoutMS=2000
     )
@@ -42,11 +58,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.amqp_url.get_secret_value(),
         database,
         prefetch=settings.consumer_prefetch,
+        routes=routes(email_enabled=email_config is not None),
     )
+    dispatcher = email_dispatcher(database, email_config) if email_config else None
 
     bootstrap = StoreBootstrap(
         partial(
-            ensure_indexes, database, processed_event_ttl_days=settings.processed_event_ttl_days
+            ensure_indexes,
+            database,
+            processed_event_ttl_days=settings.processed_event_ttl_days,
+            email_job_ttl_days=settings.email_job_ttl_days,
         ),
         initial_backoff=BOOTSTRAP_INITIAL_BACKOFF_S,
         max_backoff=BOOTSTRAP_MAX_BACKOFF_S,
@@ -56,8 +77,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not initialised and not await bootstrap.wait_until_ready():
             return
         log.info("Mongo initialisation complete")
+        log.info("Email channel %s", "enabled" if dispatcher else "disabled")
+        workers = []
+        if dispatcher is not None:
+            workers.append(dispatcher.run())
         if settings.consumers_enabled:
-            await consumer.run()
+            workers.append(consumer.run())
+        await asyncio.gather(*workers)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -68,6 +94,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             bootstrap.stop()
             consumer.stop()
+            if dispatcher is not None:
+                dispatcher.stop()
             try:
                 await asyncio.wait_for(task, timeout=SHUTDOWN_TIMEOUT_S)
             except TimeoutError:
@@ -88,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install(app)
     app.state.database = database
     app.state.consumer = consumer
+    app.state.email_dispatcher = dispatcher
     app.state.bootstrap = bootstrap
     app.state.authenticator = Authenticator(
         verifier=TokenVerifier(

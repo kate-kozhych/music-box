@@ -35,6 +35,10 @@ def album_source(mbid: str) -> dict[str, str]:
     return {"name": SOURCE_NAME, "url": entity_url("release-group", mbid)}
 
 
+def artist_source(mbid: str) -> dict[str, str]:
+    return {"name": SOURCE_NAME, "url": entity_url("artist", mbid)}
+
+
 def notice() -> dict[str, Any]:
     return {
         "source": {"name": SOURCE_NAME, "url": ENTITY_BASE_URL},
@@ -55,6 +59,7 @@ __all__ = [
     "NOTICE",
     "SOURCE_NAME",
     "album_source",
+    "artist_source",
     "entity_url",
     "notice",
 ]

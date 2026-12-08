@@ -9,6 +9,8 @@
 | Browser | Google Chrome 158 through Playwright 1.64.1 (`E2E_CHROMIUM_CHANNEL=chrome`); axe-core through `@axe-core/playwright` |
 | Remote CI | **Not run.** Nothing was pushed; the new CI steps are untested on GitHub Actions |
 
+*Update (2026-12-02, evening):* `feat/frontend-admin-moderation`, `test/demo-seed-e2e` and `docs/acceptance-prep` were merged into `main` with merge commits `8713d1d`, `4e4ab10` and `b4b2569`, followed by the documentation commit `31440ae`; `origin/main` pointed to `31440ae` when this note was written. GitHub Actions results for these commits were not checked. This record describes the branch state before that merge.
+
 ## 1. Scope decisions
 
 - **Later passes (documented, not started):**

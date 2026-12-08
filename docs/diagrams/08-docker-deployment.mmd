@@ -1,20 +1,24 @@
 %% Musicbox 2.0 — local Docker Compose deployment (default profile = prod targets)
 %% Revised 2026-12-01 to match compose.yaml: split migrate/seed jobs, rabbitmq 4.1, identity-avatars volume, RabbitMQ UI only via compose.dev.yaml. Mailpit stays a planned (Could) container and is not in compose.yaml.
+%% Revised 2026-12-02 (target scope): Mailpit is planned for the new-follower email (target version); still not in compose.yaml.
+%% Revised 2026-12-03 (target scope): Mailpit and port 8025 removed from the plan; the planned email goes from notification over the edge network to Amazon SES SMTP (external, optional). No new container or published port.
+%% Revised 2026-12-04: implemented as an asyncio task in the notification process; disabled by default.
+%% Revised 2026-12-02: process models from the Dockerfiles and compose.yaml (uvicorn workers, celery concurrency), core-consumer uses Redis db1 to enqueue erasure tasks.
 flowchart TB
+    ses[("Amazon SES SMTP<br/>email-smtp.REGION.amazonaws.com<br/>(external, optional, off by default)")]
     subgraph host["Developer machine — Docker Engine / Desktop"]
         port8080(["localhost:8080"])
         port15672(["localhost:15672<br/>(compose.dev.yaml only)"])
-        port8025(["localhost:8025<br/>(planned, not in compose)"])
 
         subgraph edge["network: edge"]
             gateway["gateway<br/>nginx + built SPA"]
         end
 
         subgraph apps["network: edge + backend"]
-            identity["identity<br/>gunicorn + uvicorn workers"]
-            coreapi["core-api<br/>gunicorn (Django WSGI)"]
-            notification["notification<br/>uvicorn + consumer"]
-            coreworker["core-worker<br/>celery worker -B"]
+            identity["identity<br/>uvicorn, 2 workers<br/>(outbox relay in each)"]
+            coreapi["core-api<br/>gunicorn, 3 workers (Django WSGI)"]
+            notification["notification<br/>uvicorn, 1 process + consumer"]
+            coreworker["core-worker<br/>celery worker --beat, concurrency 2"]
         end
 
         subgraph backend["network: backend (internal: true)"]
@@ -24,7 +28,6 @@ flowchart TB
             mongo[("mongo:8.0")]
             redis[("redis:7.4")]
             rabbitmq{{"rabbitmq:4.1-management"}}
-            mailpit["mailpit<br/>(planned Could, not in compose)"]
         end
 
         subgraph jobs["one-off jobs"]
@@ -45,7 +48,6 @@ flowchart TB
 
     port8080 --> gateway
     port15672 -.-> rabbitmq
-    port8025 -.-> mailpit
     gateway --> identity
     gateway --> coreapi
     gateway --> notification
@@ -63,10 +65,11 @@ flowchart TB
     coreworker --> rabbitmq
     coreconsumer --> mysql
     coreconsumer --> rabbitmq
+    coreconsumer --> redis
     notification --> mongo
     notification --> redis
     notification --> rabbitmq
-    notification -.-> mailpit
+    notification -.->|"SMTP + TLS 587,<br/>only when NOTIF_EMAIL_ENABLED"| ses
 
     postgres --- v_pg
     mysql --- v_my

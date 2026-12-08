@@ -302,7 +302,10 @@ test("US-017 guests see the album with its stated date precision, histogram and 
   expect(screen.getByText("3.8")).toBeInTheDocument();
   expect(screen.getByText("electronic")).toBeInTheDocument();
   expect(screen.getByText("4.0 stars: 1 rating")).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Aphex Twin" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Aphex Twin" })).toHaveAttribute(
+    "href",
+    "/artists/artist-1",
+  );
   expect(
     screen.getByRole("img", { name: "Cover of Windowlicker by Aphex Twin" }),
   ).toBeInTheDocument();

@@ -30,6 +30,7 @@ from identity.accounts.ports import (
 )
 from identity.kernel.clock import Clock
 from identity.kernel.media import avatar_url
+from identity.kernel.outbox import deleted_email
 from musicbox_common.auth import Role
 from musicbox_common.errors import (
     AppError,
@@ -41,9 +42,11 @@ from musicbox_common.errors import (
     validation_failed,
 )
 from musicbox_common.events import (
+    CONTACT_EMAIL_SET,
     USER_DELETED,
     USER_PROFILE_UPDATED,
     USER_REGISTERED,
+    ContactEmailSetV1,
     UserDeletedV1,
     UserProfileUpdatedV1,
     UserRegisteredV1,
@@ -51,6 +54,8 @@ from musicbox_common.events import (
 from musicbox_common.ids import uuid7
 
 log = logging.getLogger(__name__)
+
+CONTACT_VERSION = 1
 
 
 def _username_taken() -> AppError:
@@ -118,7 +123,15 @@ async def register_account(
             profile_version=account.profile_version,
         ),
     )
+    publish_contact(account, uow)
     return account
+
+
+def publish_contact(account: Account, uow: AccountsUnitOfWork) -> None:
+    uow.outbox.add(
+        CONTACT_EMAIL_SET,
+        ContactEmailSetV1(user_id=account.id, email=account.email, contact_version=CONTACT_VERSION),
+    )
 
 
 async def get_active_account(account_id: uuid.UUID, uow: AccountsUnitOfWork) -> Account:
@@ -239,7 +252,7 @@ def _tombstone(account: Account, now: datetime) -> None:
     # so both are released at once (US-009 AC5).
     account.status = AccountStatus.DELETED.value
     account.username = f"deleted_{account.id.hex[-22:]}"
-    account.email = f"{account.id.hex}@deleted.invalid"
+    account.email = deleted_email(account.id)
     account.display_name = "[deleted]"
     account.bio = ""
     account.password_hash = None

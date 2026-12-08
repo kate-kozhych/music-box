@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from musicbox_common.events import (
     COMMENT_CREATED,
+    CONTACT_EMAIL_SET,
     CONTENT_REMOVED,
     CONTENT_RESTORED,
     FOLLOW_CREATED,
@@ -19,6 +20,7 @@ from musicbox_common.events import (
     USER_PROFILE_UPDATED,
     USER_REGISTERED,
     USER_STATUS_CHANGED,
+    ContactEmailSetV1,
     Envelope,
     FollowCreatedV1,
     UserDeletedV1,
@@ -46,6 +48,7 @@ def test_every_event_type_has_a_payload_contract() -> None:
         USER_PROFILE_UPDATED,
         USER_STATUS_CHANGED,
         USER_DELETED,
+        CONTACT_EMAIL_SET,
         FOLLOW_CREATED,
         LIKE_CREATED,
         COMMENT_CREATED,
@@ -60,6 +63,7 @@ def test_every_event_type_is_namespaced_and_versioned() -> None:
         USER_PROFILE_UPDATED,
         USER_STATUS_CHANGED,
         USER_DELETED,
+        CONTACT_EMAIL_SET,
         FOLLOW_CREATED,
         LIKE_CREATED,
         COMMENT_CREATED,
@@ -172,3 +176,28 @@ def test_payloads_ignore_extra_producer_side_fields() -> None:
     )
 
     assert not hasattr(payload, "added_in_a_later_version")
+
+
+def test_fr083_the_contact_event_uses_a_private_prefix_outside_identity_user() -> None:
+    assert CONTACT_EMAIL_SET == "identity.contact.email_set.v1"
+    assert not CONTACT_EMAIL_SET.startswith("identity.user.")
+
+
+def test_fr083_the_contact_event_carries_only_the_id_address_and_version() -> None:
+    user_id = uuid.uuid4()
+    payload = ContactEmailSetV1(user_id=user_id, email="ann@example.com", contact_version=1)
+
+    envelope = new_envelope(CONTACT_EMAIL_SET, "identity", payload)
+
+    assert envelope.routing_key == CONTACT_EMAIL_SET
+    assert envelope.payload == {
+        "user_id": str(user_id),
+        "email": "ann@example.com",
+        "contact_version": 1,
+    }
+
+
+@pytest.mark.parametrize("version", [0, -1])
+def test_fr083_contact_versions_start_at_one(version: int) -> None:
+    with pytest.raises(ValidationError):
+        ContactEmailSetV1(user_id=uuid.uuid4(), email="ann@example.com", contact_version=version)

@@ -204,3 +204,20 @@
   color: var(--color-danger);
   font-size: var(--font-size-xs);
 }
+
+.statusBadge {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.6;
+}
+
+.searchCount {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

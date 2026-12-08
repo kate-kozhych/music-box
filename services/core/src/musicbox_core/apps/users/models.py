@@ -27,6 +27,9 @@ class UserProfile(models.Model):
 
     class Meta:
         db_table = "user_profile"
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["display_name"], name="user_profile_display_name_idx")
+        ]
 
     def __str__(self) -> str:
         return self.username

@@ -45,6 +45,8 @@ With +10–13 days on top of the Phase 2 backlog, the plan clearly exceeds the c
 1. **Items are deferred up front** (backlog v0.2 §5): genre browsing, "listen on" links, S3 adapter, usability study, user search, artist page, favourites, comment replies, content‑owner comment deletion and the role‑change API/UI. **Avatars and the explore (global) feed are kept**, because the submitted thesis description names them.
 2. The email channel in Notification is **Could** (Mailpit only).
 
+*Note (2026-12-02, not a status change of this ADR):* the author moved user search, the artist page (minimal) and a new‑follower email out of the deferred/Could lists into the target scope. They are planned and not implemented; see `planned-features.md`. *Update (2026‑12‑03):* the email goes through Amazon SES SMTP (sandbox, one allowed recipient), not Mailpit; still planned. *Update (2026‑12‑04):* all three are implemented; the email stays off by default and its real SES demonstration has not been run. No new service or synchronous call was added.
+
 **Resulting estimate (backlog v0.2 §6): ≈ 88.5 days (lower bounds) to ≈ 117 days (midpoints), against ≈ 85–95 days of capacity.** For comparison, a modular monolith with the same scope comes to ≈ 79–104 days. **Keeping the title therefore costs about 10–13 days, and the plan only fits if most items land near their lower estimates.** That's a real risk, not a rounding issue. It's accepted here because the title, and the thesis's central claim, are microservices. But it makes the checkpoint in §6 mandatory. The schedule check is in `backlog.md` §4 and §6.
 
 ## 6. Fallback (decision checkpoint)
