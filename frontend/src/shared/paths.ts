@@ -1,5 +1,6 @@
 export const PAGE_PARAM = "page";
 export const QUERY_PARAM = "q";
+export const SEARCH_TYPE_PARAM = "type";
 
 export function parsePage(value: string | null): number {
   const page = Number(value);

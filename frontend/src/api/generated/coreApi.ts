@@ -408,6 +408,19 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["likes"],
             }),
+            usersSearch: build.query<UsersSearchApiResponse, UsersSearchApiArg>(
+                {
+                    query: (queryArg) => ({
+                        url: `/api/v1/users`,
+                        params: {
+                            page: queryArg.page,
+                            q: queryArg.q,
+                            size: queryArg.size,
+                        },
+                    }),
+                    providesTags: ["profiles"],
+                },
+            ),
             usersRetrieve: build.query<
                 UsersRetrieveApiResponse,
                 UsersRetrieveApiArg
@@ -702,6 +715,15 @@ export type ReviewLikeDestroyApiArg = {
 export type ReviewLikeCreateApiResponse = unknown;
 export type ReviewLikeCreateApiArg = {
     targetId: string;
+};
+export type UsersSearchApiResponse = /** status 200  */ UserSearchPage;
+export type UsersSearchApiArg = {
+    /** 1-based, default 1 */
+    page?: number;
+    /** 2-50 characters after trimming */
+    q: string;
+    /** 1-20, default 20 */
+    size?: number;
 };
 export type UsersRetrieveApiResponse = /** status 200  */ PublicProfile;
 export type UsersRetrieveApiArg = {
@@ -1088,6 +1110,24 @@ export type CommentInputRequest = {
 export type PatchedReviewEditRequest = {
     body?: string;
 };
+export type StatusEnum = "active" | "blocked";
+export type UserSearchItem = {
+    avatar_url: string | null;
+    display_name: string;
+    /** Always active for guests and users; Admins also see blocked users (C05).
+    
+    * `active` - active
+    * `blocked` - blocked */
+    status: StatusEnum;
+    user_id: string;
+    username: string;
+};
+export type UserSearchPage = {
+    items: UserSearchItem[];
+    page: number;
+    size: number;
+    total: number;
+};
 export type Counts = {
     diary_entries: number;
     followers: number;
@@ -1198,6 +1238,8 @@ export const {
     useReviewCommentsCreateMutation,
     useReviewLikeDestroyMutation,
     useReviewLikeCreateMutation,
+    useUsersSearchQuery,
+    useLazyUsersSearchQuery,
     useUsersRetrieveQuery,
     useLazyUsersRetrieveQuery,
     useUserDiaryListQuery,
