@@ -19,6 +19,28 @@ const injectedRtkApi = api
                 }),
                 providesTags: ["notifications"],
             }),
+            getEmailPreferencesApiV1NotificationsEmailPreferencesGet:
+                build.query<
+                    GetEmailPreferencesApiV1NotificationsEmailPreferencesGetApiResponse,
+                    GetEmailPreferencesApiV1NotificationsEmailPreferencesGetApiArg
+                >({
+                    query: () => ({
+                        url: `/api/v1/notifications/email-preferences`,
+                    }),
+                    providesTags: ["notifications"],
+                }),
+            putEmailPreferencesApiV1NotificationsEmailPreferencesPut:
+                build.mutation<
+                    PutEmailPreferencesApiV1NotificationsEmailPreferencesPutApiResponse,
+                    PutEmailPreferencesApiV1NotificationsEmailPreferencesPutApiArg
+                >({
+                    query: (queryArg) => ({
+                        url: `/api/v1/notifications/email-preferences`,
+                        method: "PUT",
+                        body: queryArg.emailPreferences,
+                    }),
+                    invalidatesTags: ["notifications"],
+                }),
             markAllReadApiV1NotificationsReadAllPost: build.mutation<
                 MarkAllReadApiV1NotificationsReadAllPostApiResponse,
                 MarkAllReadApiV1NotificationsReadAllPostApiArg
@@ -57,6 +79,15 @@ export type ListNotificationsApiV1NotificationsGetApiArg = {
     limit?: string | null;
     /** next_cursor from the previous page */
     cursor?: string | null;
+};
+export type GetEmailPreferencesApiV1NotificationsEmailPreferencesGetApiResponse =
+    /** status 200 Successful Response */ EmailPreferences;
+export type GetEmailPreferencesApiV1NotificationsEmailPreferencesGetApiArg =
+    void;
+export type PutEmailPreferencesApiV1NotificationsEmailPreferencesPutApiResponse =
+    /** status 200 Successful Response */ EmailPreferences;
+export type PutEmailPreferencesApiV1NotificationsEmailPreferencesPutApiArg = {
+    emailPreferences: EmailPreferences;
 };
 export type MarkAllReadApiV1NotificationsReadAllPostApiResponse = unknown;
 export type MarkAllReadApiV1NotificationsReadAllPostApiArg = void;
@@ -136,12 +167,19 @@ export type Problem = {
     title: string;
     type: string;
 };
+export type EmailPreferences = {
+    /** Email me when someone follows me. Default true; the email is sent only while the operator has enabled the email channel */
+    follow_email_enabled: boolean;
+};
 export type UnreadCount = {
     count: number;
 };
 export const {
     useListNotificationsApiV1NotificationsGetQuery,
     useLazyListNotificationsApiV1NotificationsGetQuery,
+    useGetEmailPreferencesApiV1NotificationsEmailPreferencesGetQuery,
+    useLazyGetEmailPreferencesApiV1NotificationsEmailPreferencesGetQuery,
+    usePutEmailPreferencesApiV1NotificationsEmailPreferencesPutMutation,
     useMarkAllReadApiV1NotificationsReadAllPostMutation,
     useUnreadCountApiV1NotificationsUnreadCountGetQuery,
     useLazyUnreadCountApiV1NotificationsUnreadCountGetQuery,

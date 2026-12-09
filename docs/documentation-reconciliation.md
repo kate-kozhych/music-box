@@ -160,7 +160,7 @@ Still open after this pass: the author decisions EQ‑2, EQ‑5…EQ‑10, SQ‑
 
 | # | Decision | Code at the time (working tree, implemented 2026‑12‑04) |
 |---|---|---|
-| EQ‑2 | Opt‑out from the new‑follower email is **required** | Missing. Added as `planned-features.md` §1.10, US‑048 AC9, backlog B‑54; planned, not implemented |
+| EQ‑2 | Opt‑out from the new‑follower email is **required** | Missing. Added as `planned-features.md` §1.10, US‑048 AC9, backlog B‑54; planned, not implemented. *2026‑12‑09:* implemented and tested |
 | EQ‑5 | No delay target; what matters is evidence of delivery | Nothing to change |
 | EQ‑6 | No region chosen until SES is configured | Nothing to change; no region in any document |
 | EQ‑7 | Bounces, complaints and delivery notifications not handled; reported as a limitation | Matches |

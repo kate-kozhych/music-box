@@ -19,9 +19,10 @@ from musicbox_common.events import (
 )
 from notifier import notifications
 from notifier.channels.email import OutgoingEmail, PermanentEmailError, TransientEmailError
-from notifier.db import EMAIL_CONTACTS, EMAIL_JOBS, NOTIFICATIONS, Database
+from notifier.db import EMAIL_CONTACTS, EMAIL_JOBS, EMAIL_PREFERENCES, NOTIFICATIONS, Database
 from notifier.emails.dispatcher import DispatchPolicy, EmailDispatcher, EmailIdentity
 from notifier.emails.jobs import follow_job_id
+from notifier.emails.preferences import follow_email_enabled, set_follow_email
 from notifier.inbox import (
     CORE_QUEUE,
     IDENTITY_HANDLERS,
@@ -525,3 +526,79 @@ def test_only_the_notification_identity_queue_binds_contact_events() -> None:
     assert any(matches(pattern, CONTACT_EMAIL_SET) for pattern in IDENTITY_QUEUE.bindings)
     assert not any(matches(pattern, CONTACT_EMAIL_SET) for pattern in CORE_QUEUE.bindings)
     assert CONTACT_EMAIL_SET in IDENTITY_HANDLERS
+
+
+async def test_us048_ac9_the_follow_email_is_on_by_default(db: Database) -> None:
+    ann, _ = await people(db)
+
+    assert await follow_email_enabled(db, str(ann)) is True
+    assert await db[EMAIL_PREFERENCES].count_documents({}) == 0
+
+
+async def test_us048_ac9_an_opted_out_recipient_keeps_the_in_app_notification_and_gets_no_email(
+    db: Database,
+) -> None:
+    ann, ben = await people(db)
+    await set_follow_email(db, str(ann), False)
+    await deliver(db, follow(ben, ann))
+    sender = FakeSender()
+
+    assert await dispatcher(db, sender, Clock()).dispatch_once() is True
+
+    assert sender.sent == []
+    (job,) = await jobs(db)
+    assert (job["status"], job["skip_reason"]) == ("skipped", "recipient_opted_out")
+    assert await notifications.unread_count(db, ann) == 1
+
+
+async def test_us048_ac9_opting_out_while_an_email_is_queued_skips_it(db: Database) -> None:
+    ann, ben = await people(db)
+    await deliver(db, follow(ben, ann))
+    assert [job["status"] for job in await jobs(db)] == ["pending"]
+    sender = FakeSender()
+
+    await set_follow_email(db, str(ann), False)
+    await dispatcher(db, sender, Clock()).dispatch_once()
+
+    assert sender.sent == []
+    (job,) = await jobs(db)
+    assert (job["status"], job["skip_reason"]) == ("skipped", "recipient_opted_out")
+
+
+async def test_us048_ac9_turning_it_back_on_affects_only_later_follows(db: Database) -> None:
+    ann, ben = await people(db)
+    cat = uuid.uuid4()
+    await deliver(db, registered(cat, "cat"))
+    await set_follow_email(db, str(ann), False)
+    await deliver(db, follow(ben, ann))
+    sender, clock = FakeSender(), Clock()
+    await dispatcher(db, sender, clock).dispatch_once()
+
+    await set_follow_email(db, str(ann), True)
+    await deliver(db, follow(cat, ann))
+    await dispatcher(db, sender, clock).dispatch_once()
+
+    assert [message.recipient for message in sender.sent] == ["ann@example.com"]
+    statuses = {job["_id"]: (job["status"], job.get("skip_reason")) for job in await jobs(db)}
+    assert statuses == {
+        follow_job_id(str(ann), str(ben)): ("skipped", "recipient_opted_out"),
+        follow_job_id(str(ann), str(cat)): ("sent", None),
+    }
+
+
+async def test_us048_ac9_one_users_choice_does_not_affect_another(db: Database) -> None:
+    ann, ben = await people(db)
+
+    await set_follow_email(db, str(ben), False)
+
+    assert await follow_email_enabled(db, str(ann)) is True
+    assert await follow_email_enabled(db, str(ben)) is False
+
+
+async def test_deletion_forgets_the_email_preference(db: Database) -> None:
+    ann, _ = await people(db)
+    await set_follow_email(db, str(ann), False)
+
+    await deliver(db, deleted(ann))
+
+    assert await db[EMAIL_PREFERENCES].find_one({"_id": str(ann)}) is None

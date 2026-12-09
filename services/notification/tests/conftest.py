@@ -20,6 +20,7 @@ from notifier.db import (
     CONTENT_STATES,
     EMAIL_CONTACTS,
     EMAIL_JOBS,
+    EMAIL_PREFERENCES,
     NOTIFICATIONS,
     PROCESSED_EVENTS,
     USER_SNAPSHOTS,
@@ -68,6 +69,7 @@ async def db(mongo: AsyncMongoClient[Any], settings: Settings) -> Database:
         CONTENT_STATES,
         EMAIL_CONTACTS,
         EMAIL_JOBS,
+        EMAIL_PREFERENCES,
     )
     for collection in collections:
         await database[collection].drop()

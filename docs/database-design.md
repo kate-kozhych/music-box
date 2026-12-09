@@ -392,6 +392,7 @@ erDiagram
     USER_SNAPSHOT ||--o{ NOTIFICATION : "recipient"
     USER_SNAPSHOT ||--o{ NOTIFICATION : "actor"
     USER_SNAPSHOT ||--o| EMAIL_CONTACT : "address of"
+    USER_SNAPSHOT ||--o| EMAIL_PREFERENCE : "email choice of"
     NOTIFICATION ||--o| EMAIL_JOB : "FOLLOW email for"
 
     NOTIFICATION {
@@ -435,6 +436,11 @@ erDiagram
         int contact_version "newer wins"
         date updated_at
     }
+    EMAIL_PREFERENCE {
+        uuid _id PK "user id"
+        bool follow_email_enabled "missing document means true"
+        date updated_at
+    }
     EMAIL_JOB {
         string _id PK "FOLLOW|recipient|actor"
         uuid recipient_id
@@ -459,6 +465,7 @@ erDiagram
 | `user_snapshots` | `_id` = user id | Profile fields update only if `profile_version` is newer; status uses `status_changed_at`. Deleted snapshots retain only tombstone fields, ignore late updates and do not expire. Joined at read time with `$in` |
 | `email_contacts` (*2026‑12‑04*) | `_id` = user id | Private recipient address from `identity.contact.email_set`; an older or equal `contact_version` is ignored, and so is an event for a deleted snapshot. Deleted on `identity.user.deleted`. No endpoint reads it (DR‑55). Stored also while the email channel is disabled |
 | `email_jobs` (*2026‑12‑04*) | `_id` = `FOLLOW\|recipient\|actor`; `due_idx` (`status`, `next_attempt_at`), `lease_idx` (`status`, `lease_until`), `recipient_idx`, `actor_idx`; TTL `finished_at_ttl` (`NOTIF_EMAIL_JOB_TTL_DAYS`, default 30) | One job per pair, created with `$setOnInsert` only while the channel is enabled. Fields: `type`, `recipient_id`, `actor_id`, `notification_key`, `source_event_id`, `status` (`pending`\|`sending`\|`sent`\|`skipped`\|`failed`), `attempts`, `next_attempt_at`, `lease_until`, `lease_token`, `skip_reason`, `error_code`, `provider_message_id`, `created_at`, `updated_at`, `finished_at`. Ids only, never the address. Open jobs of a deleted recipient or actor are deleted; finished jobs expire |
+| `email_preferences` (*2026‑12‑09*) | `_id` = user id | `follow_email_enabled` (boolean), `updated_at`. Written only when the user changes the setting; a missing document means **on**. The sender reads it before every send and skips with `recipient_opted_out`. Deleted on `identity.user.deleted`. Only the owner reads or changes it (N04) |
 | `processed_events` | `_id` = event id; TTL index on `processed_at` (30 days) | Consumer idempotency. Inserted after the handler succeeds, not atomically with it; a redelivery after a crash re‑runs the idempotent handler (`architecture.md` §4.2) |
 
 See ADR-0010 for deletion guarantees, retained event data and replay limitations.
@@ -492,6 +499,6 @@ Fixture source: about 200 albums recorded once from MusicBrainz (CC0 core data, 
 | Core (MySQL) | Index `user_profile_display_name_idx` (migration `users/0004_user_profile_display_name_idx`) | Display‑name prefix search (US‑012). `username` already has a unique index | No new personal data |
 | Core (MySQL) | None for the artist page or the top‑rated ranking | The artist page reads `artist`, `album_artist` (FK index on `artist_id`) and `album_rating_stats`; `top_rated` reads `album_rating_stats` | — |
 | Identity (PostgreSQL) | Outbox event type `identity.contact.email_set.v1`; no new table; Alembic revision `0003_anonymize_deleted_contact_outbox` | Gives Notification the address of each account (US‑048) | `delete_account` and revision 0003 anonymise these outbox rows (ADR‑0010 pattern) |
-| Notification (MongoDB) | Collections `email_contacts` and `email_jobs` with the indexes in §4 | Recipient address and asynchronous sending with retries and a lease | As in §4 |
+| Notification (MongoDB) | Collections `email_contacts` and `email_jobs` with the indexes in §4; *2026‑12‑09:* `email_preferences` (B‑54, no extra index: read by `_id`) | Recipient address and asynchronous sending with retries and a lease | As in §4 |
 
 Differences from the proposal: the job field is `error_code` (proposed `last_error_code`) and the job also stores `notification_key`, `source_event_id`, `lease_token` and `updated_at`; the job TTL is configurable. Classification (DR‑55): `email_contacts` is private data in the Notification Service; no endpoint reads it. `sent` records acceptance by SES, not delivery to the mailbox. No SES credential or address is stored in any database.

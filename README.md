@@ -13,7 +13,7 @@ Architecture: three services — **Identity** (FastAPI + PostgreSQL), **Core** (
 | User search | Implemented and tested: `/search` has Albums and People tabs; prefix search by username and display name, paginated, linking to the profile; no private data; deleted users never shown, blocked users only to admins (marked) |
 | Artist page | Implemented and tested (minimal scope): `/artists/:artistId` lists the artist's Albums and EPs from the local catalog with MusicBrainz attribution; artist names in album credits are links; works offline. Not implemented: live discography browse and genres |
 | Top-rated ranking | Implemented and tested: Discover offers Popular (default, unchanged) and Top rated (simple average, rated albums only; one high rating can outrank many) |
-| Email on new follower | Implemented and tested with a fake sender and a local SMTP stub: one email to the followed user, sent asynchronously by the Notification service through the **Amazon SES SMTP interface**, only to allowed addresses (others are skipped, never redirected). **Off by default**; the real SES sandbox demonstration has not been run. In-app notifications unchanged |
+| Email on new follower | Implemented and tested with a fake sender and a local SMTP stub: one email to the followed user, sent asynchronously by the Notification service through the **Amazon SES SMTP interface**, only to allowed addresses (others are skipped, never redirected). Each user can turn it off in Settings ("Email me when someone follows me", on by default). **Off by default**; the real SES sandbox demonstration has not been run. In-app notifications unchanged |
 
 **To try it:** [`docs/acceptance/startup.md`](docs/acceptance/startup.md) (start, demo accounts, troubleshooting) and [`docs/acceptance/manual-checklist.md`](docs/acceptance/manual-checklist.md).
 
@@ -141,6 +141,7 @@ The Notification service can send one email to a user when someone starts follow
 How it behaves when enabled:
 
 - Only addresses in `NOTIF_EMAIL_ALLOWED_RECIPIENTS` receive mail. Everyone else is skipped (`recipient_not_allowed`); nothing is redirected. In-app notifications are unchanged for everyone.
+- A user who turned off "Email me when someone follows me" in Settings is skipped (`recipient_opted_out`), also for a job that was queued before the change. A message SES has already accepted cannot be taken back.
 - One job per follower/followed pair (`email_jobs` in MongoDB). Unfollow and follow again sends nothing new. Transient errors (connection, timeout, SMTP 4xx) are retried after 1, 5, 15 and 60 minutes, at most 5 attempts; SMTP 5xx fails at once.
 - `sent` means SES **accepted** the message (`250 Ok`; a message id in the reply, if there is one, is stored as `provider_message_id`), not that it reached the mailbox. If the process stops after SES accepted a message and before the job is marked `sent`, the message is sent again after the 2-minute lease: delivery is at least once, not exactly once.
 - Logs carry the job id, attempt, error class and SMTP code only, never an address or credential.

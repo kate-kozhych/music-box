@@ -7,6 +7,8 @@ import { avatarBody } from "@/features/settings/settingsForms";
 import { callsTo, json, jwt, serve } from "@/test/http";
 import { ann, renderApp, resetSession, signIn } from "@/test/renderApp";
 
+const EMAIL_PREFERENCES = "/api/v1/notifications/email-preferences";
+
 const account = {
   id: ann.id,
   username: "ann",
@@ -30,10 +32,37 @@ function serveAccount(extra: (url: string, method: string) => Response | null = 
     if (answer !== null) {
       return answer;
     }
+    if (call.url === EMAIL_PREFERENCES && call.method === "GET") {
+      return json(200, { follow_email_enabled: true });
+    }
     return call.url === "/api/v1/account" && call.method === "GET"
       ? json(200, account)
       : json(404, { code: "not_found", status: 404 });
   });
+}
+
+function serveEmailPreference(putStatus = 200) {
+  let enabled = true;
+  serveAccount((url, method) => {
+    if (url !== EMAIL_PREFERENCES) {
+      return null;
+    }
+    if (method === "PUT") {
+      const call = callsTo(EMAIL_PREFERENCES).at(-1);
+      if (putStatus !== 200) {
+        return json(putStatus, { code: "service_unavailable", status: putStatus });
+      }
+      enabled = (JSON.parse(call?.body ?? "{}") as { follow_email_enabled: boolean })
+        .follow_email_enabled;
+    }
+    return json(200, { follow_email_enabled: enabled });
+  });
+}
+
+function emailPuts(): unknown[] {
+  return callsTo(EMAIL_PREFERENCES)
+    .filter((call) => call.method === "PUT")
+    .map((call) => JSON.parse(call.body ?? "{}"));
 }
 
 test("US-005 saving the profile updates the signed-in name without waiting for Core", async () => {
@@ -199,4 +228,47 @@ test("P04 guests cannot open settings and keep the return URL", async () => {
   });
   expect(new URLSearchParams(router.state.location.search).get("next")).toBe("/settings");
   expect(callsTo("/api/v1/account")).toHaveLength(0);
+});
+
+test("US-048 AC9 the new-follower email is on by default and can be turned off and on again", async () => {
+  serveEmailPreference();
+  renderApp("/settings");
+
+  const toggle = await screen.findByRole(
+    "checkbox",
+    { name: "Email me when someone follows me" },
+    { timeout: 3000 },
+  );
+  expect(toggle).toBeChecked();
+
+  await userEvent.click(toggle);
+
+  expect(await screen.findByText("New-follower emails are off.")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(toggle).not.toBeChecked();
+  });
+
+  await userEvent.click(toggle);
+
+  expect(await screen.findByText("New-follower emails are on.")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(toggle).toBeChecked();
+  });
+  expect(emailPuts()).toEqual([{ follow_email_enabled: false }, { follow_email_enabled: true }]);
+});
+
+test("US-043 a failed email setting change is reported and the setting stays on", async () => {
+  serveEmailPreference(503);
+  renderApp("/settings");
+  const toggle = await screen.findByRole(
+    "checkbox",
+    { name: "Email me when someone follows me" },
+    { timeout: 3000 },
+  );
+
+  await userEvent.click(toggle);
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(toggle).toBeChecked();
+  expect(emailPuts()).toEqual([{ follow_email_enabled: false }]);
 });

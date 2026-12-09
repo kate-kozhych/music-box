@@ -83,6 +83,10 @@
   accent-color: var(--color-danger);
 }
 
+.preferenceRow input {
+  accent-color: var(--color-accent);
+}
+
 .fieldError,
 .failure {
   margin: 0;

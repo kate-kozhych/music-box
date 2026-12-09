@@ -48,6 +48,20 @@
         "title": "Actor",
         "type": "object"
       },
+      "EmailPreferences": {
+        "properties": {
+          "follow_email_enabled": {
+            "description": "Email me when someone follows me. Default true; the email is sent only while the operator has enabled the email channel",
+            "title": "Follow Email Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "follow_email_enabled"
+        ],
+        "title": "EmailPreferences",
+        "type": "object"
+      },
       "Notification": {
         "properties": {
           "actor": {
@@ -356,6 +370,100 @@
           }
         ],
         "summary": "List my notifications, newest first",
+        "tags": [
+          "notifications"
+        ],
+        "x-access": "user"
+      }
+    },
+    "/api/v1/notifications/email-preferences": {
+      "get": {
+        "description": "Access: signed-in users. A bearer token is required.",
+        "operationId": "get_email_preferences_api_v1_notifications_email_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A valid bearer token is required."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My email preferences",
+        "tags": [
+          "notifications"
+        ],
+        "x-access": "user"
+      },
+      "put": {
+        "description": "Access: signed-in users. A bearer token is required.",
+        "operationId": "put_email_preferences_api_v1_notifications_email_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A valid bearer token is required."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The request is invalid (validation_error or unknown_field)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change my email preferences; affects only emails not yet sent",
         "tags": [
           "notifications"
         ],
