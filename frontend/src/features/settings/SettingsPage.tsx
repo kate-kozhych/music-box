@@ -5,6 +5,7 @@ import { LoadingState, QueryErrorState } from "@/shared/ui/States";
 
 import { AvatarSection } from "./AvatarSection";
 import { DeleteAccountSection } from "./DeleteAccountSection";
+import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import { ProfileSection } from "./ProfileSection";
 import styles from "./settings.module.css";
@@ -17,7 +18,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Your profile, avatar, password and account. Favourite albums and artists come later."
+        description="Your profile, avatar, password, email and account. Favourite albums and artists come later."
       />
       {isLoading ? (
         <LoadingState label="Loading your account" />
@@ -33,6 +34,7 @@ export function SettingsPage() {
           <ProfileSection account={data} />
           <AvatarSection account={data} />
           <PasswordSection />
+          <EmailSection />
           <DeleteAccountSection isAdmin={data.role === "ADMIN"} />
         </div>
       )}

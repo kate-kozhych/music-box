@@ -4,13 +4,14 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from musicbox_common.auth import Principal
 from musicbox_common.pagination import MAX_LIMIT, Cursor, parse_limit
 from notifier import notifications, snapshots
 from notifier.auth import current_principal
 from notifier.db import Database
+from notifier.emails import preferences
 
 router = APIRouter(prefix="/api/v1/notifications", tags=["notifications"])
 
@@ -46,6 +47,13 @@ class NotificationPage(BaseModel):
 
 class UnreadCount(BaseModel):
     count: int
+
+
+class EmailPreferences(BaseModel):
+    follow_email_enabled: StrictBool = Field(
+        description="Email me when someone follows me. Default true; the email is sent only "
+        "while the operator has enabled the email channel"
+    )
 
 
 def _database(request: Request) -> Database:
@@ -93,6 +101,39 @@ async def unread_count(
 ) -> UnreadCount:
     return UnreadCount(
         count=await notifications.unread_count(_database(request), principal.user_id)
+    )
+
+
+@router.get(
+    "/email-preferences",
+    response_model=EmailPreferences,
+    summary="My email preferences",
+)
+async def get_email_preferences(
+    request: Request,
+    principal: Annotated[Principal, Depends(current_principal)],
+) -> EmailPreferences:
+    return EmailPreferences(
+        follow_email_enabled=await preferences.follow_email_enabled(
+            _database(request), str(principal.user_id)
+        )
+    )
+
+
+@router.put(
+    "/email-preferences",
+    response_model=EmailPreferences,
+    summary="Change my email preferences; affects only emails not yet sent",
+)
+async def put_email_preferences(
+    request: Request,
+    body: EmailPreferences,
+    principal: Annotated[Principal, Depends(current_principal)],
+) -> EmailPreferences:
+    return EmailPreferences(
+        follow_email_enabled=await preferences.set_follow_email(
+            _database(request), str(principal.user_id), body.follow_email_enabled
+        )
     )
 
 

@@ -11,6 +11,7 @@ PROCESSED_EVENTS = "processed_events"
 CONTENT_STATES = "content_states"
 EMAIL_CONTACTS = "email_contacts"
 EMAIL_JOBS = "email_jobs"
+EMAIL_PREFERENCES = "email_preferences"
 
 Database = AsyncDatabase[dict[str, Any]]
 

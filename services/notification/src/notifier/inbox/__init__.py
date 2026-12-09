@@ -46,6 +46,7 @@ from notifier import content, notifications, snapshots
 from notifier.db import PROCESSED_EVENTS, Database
 from notifier.emails import contacts as email_contacts
 from notifier.emails import jobs as email_jobs
+from notifier.emails import preferences as email_preferences
 
 log = logging.getLogger(__name__)
 
@@ -89,6 +90,7 @@ async def _deleted(db: Database, envelope: Envelope) -> None:
     await snapshots.apply_deleted(db, payload)
     removed = await notifications.delete_for_user(db, payload.user_id)
     await email_contacts.forget_contact(db, payload.user_id)
+    await email_preferences.forget_preferences(db, payload.user_id)
     dropped = await email_jobs.drop_open_jobs_for_user(db, payload.user_id)
     log.info(
         "Notifications of a deleted user removed",

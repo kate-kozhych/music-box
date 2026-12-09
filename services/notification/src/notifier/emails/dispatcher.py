@@ -22,6 +22,7 @@ from notifier.db import EMAIL_JOBS, NOTIFICATIONS, Database
 from notifier.emails.contacts import get_contact
 from notifier.emails.jobs import FAILED, PENDING, SENDING, SENT, SKIPPED
 from notifier.emails.message import follow_email
+from notifier.emails.preferences import follow_email_enabled
 from notifier.snapshots import STATUS_ACTIVE, get_many
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ Sleep = Callable[[float], Awaitable[None]]
 DispatcherState = Literal["idle", "running", "stopped"]
 
 RECIPIENT_INACTIVE = "recipient_inactive"
+RECIPIENT_OPTED_OUT = "recipient_opted_out"
 NO_CONTACT = "no_contact"
 RECIPIENT_NOT_ALLOWED = "recipient_not_allowed"
 ACTOR_INACTIVE = "actor_inactive"
@@ -193,6 +195,8 @@ class EmailDispatcher:
         recipient = users.get(recipient_id)
         if recipient is None or recipient.get("status") != STATUS_ACTIVE:
             return SkipCheck(RECIPIENT_INACTIVE)
+        if not await follow_email_enabled(self._db, recipient_id):
+            return SkipCheck(RECIPIENT_OPTED_OUT)
         contact = await get_contact(self._db, recipient_id)
         if contact is None or not contact.get("email"):
             return SkipCheck(NO_CONTACT)
