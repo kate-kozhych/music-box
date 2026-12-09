@@ -308,8 +308,7 @@ services:
   core-worker:
     build: *core-build
     command:
-      ["celery", "-A", "musicbox_core.config.celery", "worker", "--beat",
-       "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO",
+      ["celery", "-A", "musicbox_core.config.celery", "worker", "--beat", "--loglevel=INFO",
        "--concurrency=2", "--queues=core", "--without-gossip", "--without-mingle"]
     environment: *core-env
     networks: [edge, backend]
