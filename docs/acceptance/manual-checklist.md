@@ -134,6 +134,7 @@ Run only with the setup in the README section "Email through Amazon SES (optiona
 | 12.3 | Open the demonstration mailbox | The message "… started following you" with the follower's profile link is there (**seen in the mailbox**; record separately from 12.2) | |
 | 12.4 | Follow a second account whose address is not on the allow-list | In-app notification; the job is `skipped` with `recipient_not_allowed`; no message anywhere | |
 | 12.5 | Set a wrong `NOTIF_SES_SMTP_PASSWORD`, restart, follow the demonstration account from a third user | In-app notification still appears; the job is `failed` with `smtp_535`; logs show no address or password | |
+| 12.6 | *(added 2026‑12‑09)* As the demonstration account, turn off "Email me when someone follows me" in Settings, then follow it from a fourth user; turn it on again | In-app notification appears; the job is `skipped` with `recipient_opted_out`; no message arrives. After turning it on, only later follows are emailed | |
 
 ## Notes
 

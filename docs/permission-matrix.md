@@ -87,6 +87,7 @@ Current implemented scope excludes replies and parent-content-owner comment dele
 | N01 | List own notifications, unread count | ❌ (401) | ✅ | ✅ | US‑036, US‑037 |
 | N02 | Mark own notifications as read | ❌ (401) | ✅ | ✅ | US‑037 |
 | N03 | Read or modify **another user's** notifications | ❌ | ❌ (404) | ❌ (404, DR‑55) | US‑036 |
+| N04 | Read or change **own** email preferences (new‑follower email; *2026‑12‑09*). No path addresses another user's setting, for Admins either (DR‑55) | ❌ (401) | ✅ own | ✅ own | US‑048 AC9 |
 
 *Target scope note (2026-12-02; implemented 2026-12-04):* rows C02 (artist pages) and C05 (user search) are mandatory for the target version. Both endpoints exist since 2026‑12‑04 and are tested: C02 artist page by `services/core/tests/api/test_artists.py` (`test_c02_…`, `test_us015_…`), C05 by `services/core/tests/api/test_user_search.py` (`test_c05_…`, `test_c05_p02_…`, `test_p03_…`). C06 also covers `sort=top_rated` (`test_discover.py`). Search follows P01/P02: deleted accounts are never returned, blocked ones only to Admins. The new‑follower email (US‑048, implemented 2026‑12‑04, disabled by default) adds no permission row: it has no public endpoint, is sent only to the followed user's own address, and no API exposes that address (P03, DR‑55). See `planned-features.md`. *2026‑12‑03:* with Amazon SES, it is sent only when that address is on the configured allow‑list (one demo address in the SES sandbox); other users' emails are skipped, never redirected.
 
@@ -200,7 +201,7 @@ Every service verifies the access token and the Redis auth state itself (`archit
 |---|---|---|
 | P03 (own email), P04 (display name, bio), P05, P06, P07, P08, P09, M03, M04, M05, M09, user part of M02 | **Identity** | Endpoints under `/api/v1/account` operate only on the token subject; admin endpoints require `users:*` permissions |
 | P01, P02 (public profile from the Core projection), P04 (favourites deferred), C01–C06, R01–R08, S01–S07, F01, F02, M01, content part of M02, M06, M07 | **Musicbox Core** | Policies in each app's `policies.py` + visibility filters in `selectors.py` |
-| N01–N03 | **Notification** | Every query is scoped to `recipient_id = token subject` |
+| N01–N04 | **Notification** | Every query is scoped to `recipient_id = token subject`; email preferences to `_id = token subject` |
 | M08 | All services | No endpoint exposes private data of other users |
 
 The tests for each row run against the enforcing service (NFR‑022). The cross‑service effects (for example AZ‑04 blocked token, AZ‑18 blocked user's comments) are also covered by the B‑52 scenarios.

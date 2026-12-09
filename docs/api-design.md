@@ -155,6 +155,8 @@ The "Auth" column gives the minimum role and the permission‑matrix row (G = Gu
 | GET | `/notifications/unread-count` | U (N01) | — | `200 {count}` | US‑037 |
 | POST | `/notifications/{id}/read` | U owner (N02) | — | `204` (404 if not the recipient) | US‑037 |
 | POST | `/notifications/read-all` | U (N02) | — | `204` (marks notifications with `created_at` ≤ request time) | US‑037 |
+| GET | `/notifications/email-preferences` | U own (N04) | — | `200 {follow_email_enabled}`; `true` until the user changes it. *2026‑12‑09* | US‑048 AC9 |
+| PUT | `/notifications/email-preferences` | U own (N04) | `{follow_email_enabled}` (JSON boolean; anything else `422 validation_error`) | `200 {follow_email_enabled}`. Affects only email jobs not yet sent; in‑app notifications are unaffected. *2026‑12‑09* | US‑048 AC9 |
 | GET | `/health/live`, `/health/ready` | — | — | `200 {mongo, redis, initialisation, consumer, version}` (`503` unless all are ready) | US‑046 |
 
 ---

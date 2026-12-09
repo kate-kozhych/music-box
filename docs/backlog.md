@@ -16,6 +16,7 @@
 | 0.2 + note (2026‑12‑03) | B‑53 revised: Amazon SES SMTP (sandbox, one allowed recipient) replaces Mailpit; no Compose change. Still planned, not implemented |
 | 0.2 + note (2026‑12‑04) | B‑17, B‑31 and B‑53 implemented and tested; B‑53 is disabled by default and its real SES sandbox demonstration has not been run. Top‑rated Discover ranking added to C06 (`planned-features.md` §3A). Live discography browse (AQ‑1) not implemented |
 | 0.2 + note (2026‑12‑08) | Author decisions EQ‑2, EQ‑5…EQ‑10, SQ‑1, SQ‑2, AQ‑1, AQ‑2 recorded; B‑54 (email opt‑out) added, planned, not implemented |
+| 0.2 + note (2026‑12‑09) | B‑54 implemented and tested. Fix outside the backlog items: the embedded Celery beat in `core-worker` no longer stores its schedule in a SQLite file (intermittent `locking protocol` crash stopped the outbox sweep; `architecture.md` §8) |
 
 ---
 
@@ -97,7 +98,7 @@
 | B‑30 | NO | Mark one/all as read; actor join from snapshots | US‑037 | Must | B‑29 | 34 | S | — |
 | B‑31 | CO, FE | User search ~~(Core only)~~; *2026‑12‑02:* API + People tab on `/search` | US‑012 | ~~**Deferred**~~ **Target‑mandatory** (2026‑12‑02) · **Done 2026‑12‑04** | B‑09 | — | S | ~~Post‑MVP~~ `planned-features.md` §2 |
 | B‑53 | X (common, ID, NO, Compose) | *(new 2026‑12‑02)* Email to the followed user on a new follow: private contact event, Notification contacts + email jobs + SMTP sender with retries, ~~Mailpit for the demo, external SMTP by settings~~ *2026‑12‑03:* Amazon SES SMTP with TLS, allow‑list of recipients (one demo address in the SES sandbox), settings and `.env.example` keys, README section; no Compose change; test of the resend window after a stop between SES acceptance and `sent` (`planned-features.md` §1.6; written and passing 2026‑12‑04) | US‑048 (FR‑083) | **Target‑mandatory** · **Implemented and tested 2026‑12‑04** (fake sender, local SMTP stub; disabled by default); real SES sandbox demonstration **not run** | B‑11, B‑51 | — | M | `planned-features.md` §1; open questions EQ‑2, EQ‑5…EQ‑10 |
-| B‑54 | NO, FE | *(new 2026‑12‑08)* Email opt‑out: per‑user setting "Email me when someone follows me" (default on), own‑user endpoint, Settings toggle, sender skip `recipient_opted_out` | US‑048 AC9 (FR‑083) | **Target‑mandatory, planned, not implemented** | B‑53 | — | S | `planned-features.md` §1.10; author decision EQ‑2 |
+| B‑54 | NO, FE | *(new 2026‑12‑08)* Email opt‑out: per‑user setting "Email me when someone follows me" (default on), own‑user endpoint, Settings toggle, sender skip `recipient_opted_out` | US‑048 AC9 (FR‑083) | **Target‑mandatory** · **Done 2026‑12‑09** | B‑53 | — | S | `planned-features.md` §1.10; author decision EQ‑2 |
 | **M6 — Frontend completion and integration** |||||||||
 | B‑32 | FE | Skeleton: routing, layout, tokens, three generated RTK Query APIs, auth with single‑flight refresh, shared states, Storybook setup | US‑041…043, US‑003 AC7 | Must | B‑06 (after M1) | 35 | L | — |
 | B‑33 | FE | Auth, profile, settings, avatar, followers/following screens | US‑001…011 | Must | B‑32, B‑09…B‑11 | 36 | M | — |

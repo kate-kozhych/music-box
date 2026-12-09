@@ -5,7 +5,7 @@
 | Date | 2026-12-02; email delivery path revised 2026-12-03 (Amazon SES SMTP instead of Mailpit, §1) |
 | Decision | The author included three features in the **target version** as mandatory: (1) email notifications, (2) user search, (3) artist page |
 | Code state described as "current" | `main` at `31440ae` |
-| Status of all three features | *2026‑12‑04:* **implemented** (see §0). The email channel is off by default and was tested only with a fake sender and a local SMTP stub; the real SES sandbox demonstration has not been run. *Until 2026‑12‑03:* planned, not implemented |
+| Status of all three features | *2026‑12‑09:* email opt‑out (§1.10) implemented. *2026‑12‑04:* **implemented** (see §0). The email channel is off by default and was tested only with a fake sender and a local SMTP stub; the real SES sandbox demonstration has not been run. *Until 2026‑12‑03:* planned, not implemented |
 | Related | `requirements.md` (FR‑016, FR‑022, FR‑083, US‑012, US‑015, US‑048), `api-design.md` §7, `database-design.md` §6, `architecture.md` §12, `backlog.md` (B‑17, B‑31, B‑53), `implementation-plan.md` §9, `documentation-reconciliation.md` §6 |
 
 **How to read this document (2026‑12‑04).** §0 gives the implementation status and the differences between this design and the code. Sections 1–3 keep the original design text; where it says "proposed", "planned" or "does not exist now", it describes the state before 2026‑12‑04 unless §0 says otherwise.
@@ -37,7 +37,7 @@ Implemented in the working tree on top of `31440ae` (uncommitted). Test runs, en
 
 - Live‑mode discography browse with stubs (§3.4, US‑015 AC2, AQ‑1) and artist genres (AQ‑2).
 - SES bounce, complaint and delivery notifications (EQ‑7, *decided 2026‑12‑08: not built, reported as a limitation*); an email change feature (so `contact_version` is always 1).
-- **Per‑user email opt‑out (EQ‑2): required by the author's decision of 2026‑12‑08, not implemented yet** (§1.10, backlog B‑54).
+- ~~Per‑user email opt‑out (EQ‑2): required by the author's decision of 2026‑12‑08, not implemented yet~~ *2026‑12‑09:* **implemented and tested** (§1.10, B‑54).
 - ~~Open author decisions EQ‑2, EQ‑5…EQ‑10, SQ‑1, SQ‑2, AQ‑1, AQ‑2 remain open; the implementation follows the recommended options.~~ *2026‑12‑08:* all decided (§1.8, §2.7, §3.8). The code of 2026‑12‑04 already matches every decision except EQ‑2 (opt‑out missing) and EQ‑6 (region deliberately left unset until SES is configured).
 - Thesis text: not changed (out of scope of this work).
 
@@ -202,7 +202,7 @@ Manual demonstration (needs internet and the author's SES sandbox; recorded sepa
 | Compose | None |
 | Dependencies | An async SMTP client for Notification (for example `aiosmtplib`); possibly a local SMTP stub for tests. No AWS SDK is needed for SMTP sending |
 | API | None. No public endpoint changes |
-| UI | None in the approved scope. A per‑user email preference is open question EQ‑2 |
+| UI | None in the approved scope. A per‑user email preference is open question EQ‑2. *2026‑12‑09:* Settings toggle added (§1.10) |
 
 ### 1.8 Open questions
 
@@ -217,16 +217,16 @@ Manual demonstration (needs internet and the author's SES sandbox; recorded sepa
 - **EQ‑9** How the dedicated demonstration account is created. **Decided 2026‑12‑08:** **by hand through the UI** with the verified address; no seed variable, no code change.
 - **EQ‑10** Evidence format for the mailbox check. **Decided 2026‑12‑08:** a **screenshot of the received message with the address hidden** plus an **anonymised record of the send** (job status, time, attempt, no address or credential). A SES message id is not promised: it is included only if the SMTP reply provides one.
 
-### 1.10 Email opt‑out (author's decision 2026‑12‑08; planned, not implemented)
+### 1.10 Email opt‑out (author's decision 2026‑12‑08; implemented 2026‑12‑09)
 
-The author decided that a user must be able to turn off the new‑follower email (EQ‑2). Nothing of this exists in the code; the design below is a proposal for a later implementation task.
+The author decided that a user must be able to turn off the new‑follower email (EQ‑2). *Implemented 2026‑12‑09 (B‑54)* as designed below: collection `email_preferences` in the Notification Service (`database-design.md` §4), `GET`/`PUT /api/v1/notifications/email-preferences` for the token subject only (`api-design.md` §4.3, permission N04), the skip rule `recipient_opted_out` checked right after the recipient‑status check and before any SMTP connection, deletion with the account, and an "Email" section with the toggle on the Settings page. Tests: Notification `tests/api/test_email_preferences.py` (401 for guests, default on, persistence, re‑enable, owner only for User and Admin, invalid bodies) and the opt‑out tests in `tests/integration/test_email_channel.py` (default, opted out, opting out while a job is queued, re‑enable affects later follows only, one user's choice does not affect another, deletion); frontend `settings.test.tsx` (toggle off and on, failed save). *Original design text (2026‑12‑08):*
 
 - **Rule.** Each user has one setting, "Email me when someone follows me", on by default. When it is off, the sender skips the job with reason `recipient_opted_out` before any SMTP connection; the in‑app notification is unaffected. Turning it off does not retract a message SES has already accepted. A job that was already claimed may still be sent once.
 - **Storage (proposed).** A field `follow_email_enabled` (default `true`) in the Notification Service, next to the user's `email_contacts` entry or in a small `email_preferences` collection; deleted together with the contact on account deletion. No change in Identity or Core.
 - **API (proposed, Notification, own user only):** `GET /api/v1/notifications/email-preferences` → `200 {follow_email_enabled}`; `PUT` with the same body → `200`. No admin access to another user's setting (DR‑55).
 - **UI (proposed).** A toggle on the Settings page, shown also while the channel is disabled in configuration, with a note that email is sent only when the operator has enabled it.
 - **Acceptance criteria.** (1) With the setting off, following the user creates the in‑app notification and a `skipped` job with `recipient_opted_out`, and no message is sent. (2) Turning it back on affects only later follows. (3) Only the owner can read or change the setting. (4) Default `true` for existing and new users.
-- **Tests (planned, not written).** Sender skip rule with a fake sender; API permission tests; frontend toggle test; contract regeneration.
+- **Tests (planned 2026‑12‑08; written and passing 2026‑12‑09).** Sender skip rule with a fake sender; API permission tests; frontend toggle test; contract regeneration.
 
 ### 1.9 History: Mailpit design (2026‑12‑02, superseded 2026‑12‑03)
 
@@ -403,11 +403,11 @@ Each ends with regenerated contracts, documentation updates and the synchronisat
 ## 5. Implementation checklist
 
 - [x] Decisions recorded for EQ‑2, EQ‑5…EQ‑10, SQ‑1, SQ‑2, AQ‑1, AQ‑2 (2026‑12‑08; EQ‑1, EQ‑3, EQ‑4 settled 2026‑12‑03).
-- [ ] Email opt‑out (EQ‑2, §1.10, B‑54): storage, endpoint, Settings toggle, sender skip rule, tests, contracts (not started).
+- [x] Email opt‑out (EQ‑2, §1.10, B‑54): storage, endpoint, Settings toggle, sender skip rule, tests, contracts (2026‑12‑09).
 - [x] User search: selector, endpoint, migration for the `display_name` index, tests, contracts, UI, browser test (2026‑12‑04).
 - [x] Artist page: selector, endpoint, `join_phrase` (already present), tests, contracts, UI, linked credit, browser test (2026‑12‑04).
 - [ ] Email: event in `musicbox-common` and `contracts/events/`; Identity outbox row, anonymisation, backfill CLI; Notification binding, contacts, jobs, sender port and SES SMTP adapter, sender task with allow‑list and minimum interval, settings, indexes; `.env.example` keys (empty, disabled); README SES section; tests with a fake sender and a local SMTP stub (all done 2026‑12‑04); **open:** manual SES sandbox demonstration recorded (accepted by SES and seen in the mailbox are recorded separately).
-- [x] `make lint`, `make test-common`, `make test-docker`, `make test-fe`, `make contracts-check` and the browser suite run with the email channel disabled, with results recorded against a revision (`evaluation/target-scope-2026-12-04.md`; uncommitted working tree on `31440ae`).
+- [x] `make lint`, `make test-common`, `make test-docker`, `make test-fe`, `make contracts-check` and the browser suite run with the email channel disabled, with results recorded against a revision (`evaluation/target-scope-2026-12-04.md`; uncommitted working tree on `31440ae`, committed and merged as `7d23c01` on 2026‑12‑08; opt‑out and beat fix re‑run 2026‑12‑09, §5 of that record).
 
 ## 6. Synchronisation checklist (after implementation)
 

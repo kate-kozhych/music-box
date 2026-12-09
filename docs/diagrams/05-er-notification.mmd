@@ -3,6 +3,7 @@ erDiagram
     USER_SNAPSHOT ||--o{ NOTIFICATION : "recipient"
     USER_SNAPSHOT ||--o{ NOTIFICATION : "actor"
     USER_SNAPSHOT ||--o| EMAIL_CONTACT : "address of"
+    USER_SNAPSHOT ||--o| EMAIL_PREFERENCE : "email choice of"
     NOTIFICATION ||--o| EMAIL_JOB : "FOLLOW email for"
 
     NOTIFICATION {
@@ -46,6 +47,11 @@ erDiagram
         int contact_version "newer wins"
         date updated_at
     }
+    EMAIL_PREFERENCE {
+        uuid _id PK "user id"
+        bool follow_email_enabled "missing document means true"
+        date updated_at
+    }
     EMAIL_JOB {
         string _id PK "FOLLOW|recipient|actor"
         uuid recipient_id
@@ -57,6 +63,6 @@ erDiagram
         date lease_until "claim lease"
         string skip_reason
         string error_code "error class or smtp_<code>"
-        string provider_message_id "SES id on acceptance"
+        string provider_message_id "SES id from the 250 reply, if any"
         date finished_at "TTL 30 days"
     }
