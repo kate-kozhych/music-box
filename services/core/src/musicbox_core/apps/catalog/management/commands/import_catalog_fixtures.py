@@ -6,9 +6,11 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
 from musicbox_core.apps.catalog import mapping
+from musicbox_core.apps.catalog.coverart import front_urls
 from musicbox_core.apps.catalog.fixtures import FixtureDataset, fixtures_dir
 from musicbox_core.apps.catalog.models import Album, AlbumRatingStats, Artist, Genre
 from musicbox_core.apps.catalog.ports import UnsupportedReleaseTypeError
+from musicbox_core.apps.catalog.provider import is_live
 from musicbox_core.apps.catalog.services import store_release_group
 
 MIN_ALBUMS = 200
@@ -52,6 +54,10 @@ class Command(BaseCommand):
             )
             return
 
+        # Offline mode stores no artwork URLs (the SPA shows placeholders). In live
+        # mode the browser may load Cover Art Archive images, so fixture albums get
+        # their URLs too, including albums imported earlier without them.
+        live = is_live()
         imported = skipped = kept = 0
         existing = set(
             Album.objects.filter(fetched_at__isnull=False).values_list("mbid", flat=True)
@@ -65,10 +71,15 @@ class Command(BaseCommand):
             if release_group.mbid in existing:
                 album = Album.objects.get(mbid=release_group.mbid)
                 AlbumRatingStats.objects.get_or_create(album=album)
+                if live and album.cover_url_250 is None and album.cover_url_500 is None:
+                    cover_250, cover_500 = front_urls(album.mbid)
+                    Album.objects.filter(pk=album.pk).update(
+                        cover_url_250=cover_250, cover_url_500=cover_500
+                    )
                 kept += 1
                 continue
             album = store_release_group(release_group)
-            if album.cover_url_250 or album.cover_url_500:
+            if not live and (album.cover_url_250 or album.cover_url_500):
                 Album.objects.filter(pk=album.pk).update(cover_url_250=None, cover_url_500=None)
             imported += 1
 

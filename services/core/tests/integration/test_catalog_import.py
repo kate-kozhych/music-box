@@ -192,6 +192,31 @@ def test_imported_fixtures_carry_no_artwork_url() -> None:
 
 
 @pytest.mark.usefixtures("catalog_fixtures")
+def test_live_mode_import_stores_artwork_urls(settings: Any) -> None:
+    settings.MUSICBOX_CATALOG_MODE = "live"
+    call_command("import_catalog_fixtures", stdout=StringIO())
+    assert Album.objects.exists()
+    assert not Album.objects.filter(cover_url_250=None).exists()
+    assert not Album.objects.filter(cover_url_500=None).exists()
+
+
+@pytest.mark.usefixtures("catalog_fixtures")
+def test_live_mode_reseed_fills_artwork_of_albums_imported_offline(settings: Any) -> None:
+    call_command("import_catalog_fixtures", stdout=StringIO())
+    assert not Album.objects.exclude(cover_url_250=None).exists()
+
+    settings.MUSICBOX_CATALOG_MODE = "live"
+    call_command("import_catalog_fixtures", stdout=StringIO())
+
+    assert not Album.objects.filter(cover_url_250=None).exists()
+    album = Album.objects.first()
+    assert album is not None
+    assert album.cover_url_500 == (
+        f"https://coverartarchive.org/release-group/{album.mbid.lower()}/front-500"
+    )
+
+
+@pytest.mark.usefixtures("catalog_fixtures")
 def test_the_fixture_import_makes_no_network_call() -> None:
     call_command("import_catalog_fixtures", stdout=StringIO())
     assert Album.objects.exists()
